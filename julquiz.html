@@ -2989,7 +2989,7 @@ function avDraw(c, id, x, yBottom, hh){ const cv = avCanvas(id, hh > 150 ? 2 : 1
 function avEl(id, cls){ return h("img", { class: "av " + (cls || ""), src: avURL(id), alt: "", draggable: "false" }); }
 function avName(id){ const A = AV_LIST.find(a => a.id === avKey(id)); return A ? AV_NAMES[A.kind] : "Tomte"; }
 
-const APP_VERSION = "Julupplagan, version 5";
+const APP_VERSION = "Julupplagan, version 7";
 const TRICK_IMG = AV_FACES.aston;
 let SANTA_URL = "";
 const santaURL = () => SANTA_URL || (SANTA_URL = avCanvas("t0", 3).toDataURL());
@@ -3631,7 +3631,7 @@ const KINDS = {
   wood: { density: .0012, hp: 7, pts: 100 },
   glass: { density: .0008, hp: 3.5, pts: 60 },
   stone: { density: .003, hp: 26, pts: 250 },
-  bottle: { density: .0007, hp: 2.2, pts: 1500 },
+  bottle: { density: .0007, hp: 8, pts: 1500 },
   wall: { density: .0028, hp: 18, pts: 250 }
 };
 let bigWall = () => {};
@@ -3640,7 +3640,7 @@ const LEVELS = [
     bigWall();
     let b = GY; box("wood", 940, b, 22, 130); box("wood", 1060, b, 22, 130); bottle(1000, b);
     b -= 130; box("wood", 1000, b, 160, 22); bottle(1000, b - 22);
-    b = GY; box("glass", 1190, b, 22, 140); box("glass", 1310, b, 22, 140); bottle(1250, b);
+    b = GY; box("stone", 1190, b, 34, 140); box("stone", 1310, b, 34, 140); bottle(1250, b);
     b -= 140; box("wood", 1250, b, 170, 22); b -= 22;
     box("wood", 1205, b, 22, 110); box("wood", 1295, b, 22, 110); b -= 110;
     box("wood", 1250, b, 130, 22); bottle(1250, b - 22);
@@ -3658,8 +3658,8 @@ const LEVELS = [
     box("stone", 1000, GY, 50, 180); box("stone", 1300, GY, 50, 180);
     box("wood", 1150, GY - 180, 360, 22); bottle(1100, GY - 202); bottle(1200, GY - 202);
     box("glass", 1150, GY, 60, 60); bottle(1150, GY - 60);
-    box("wood", 1420, GY, 22, 100); box("wood", 1500, GY, 22, 100); box("wood", 1460, GY - 100, 120, 22); bottle(1460, GY);
-    bigWall();
+    box("stone", 1415, GY, 34, 100); box("stone", 1505, GY, 34, 100); box("wood", 1460, GY - 100, 120, 22); bottle(1460, GY);
+    bigWall(); bottle(760, GY - 312);
   }
 ];
 
@@ -3836,20 +3836,28 @@ function slLaunch(pid, who, a, pw){
   M.Composite.add(SL.engine.world, body);
   M.Body.setVelocity(body, { x: Math.cos(a) * speed, y: -Math.sin(a) * speed });
   if (who !== "josef") M.Body.setAngularVelocity(body, .15);
-  SL.projs.push(body); SL.armed = true;
+  SL.projs.push(body); SL.armed = true; SL.wait = 0;
   SFX.launch();
 }
 const SLDT = 1000 / 60;
 function slStep(){
   Matter.Engine.update(SL.engine, SLDT);
-  if (SL.rm.length){ for (const b of SL.rm) Matter.Composite.remove(SL.engine.world, b); SL.bodies = SL.bodies.filter(b => !b.plugin.dead); SL.rm = []; }
+  if (SL.rm.length){ for (const b of SL.rm) Matter.Composite.remove(SL.engine.world, b); SL.bodies = SL.bodies.filter(b => !b.plugin.dead); SL.rm = []; for (const b of SL.bodies) Matter.Sleeping.set(b, false); SL.wait = Math.max(SL.wait | 0, 45); }
+  if (SL.wait > 0) SL.wait--;
   SL.projs = SL.projs.filter(p => {
+    // snöbollen smälter när den stannat, så att det som vilar på den hinner falla innan kastet är slut
+    const age = p.plugin.age = (p.plugin.age | 0) + 1;
+    if (age > 100 && (p.speed < .3 || age > 420)){
+      Matter.Composite.remove(SL.engine.world, p); for (const b of SL.bodies) Matter.Sleeping.set(b, false); SL.wait = 70;
+      for (let i = 0; i < 14; i++) SL.parts.push({ x: p.position.x, y: p.position.y, vx: (Math.random() - .5) * 6, vy: -Math.random() * 5, life: 26, col: "#FFFFFF", s: 10, round: true });
+      return false;
+    }
     if (p.position.x > SLW + 150 || p.position.x < -150 || p.position.y > SLH + 150){ Matter.Composite.remove(SL.engine.world, p); return false; }
     return true;
   });
 }
-function slMoving(){ return SL.bodies.some(b => !b.plugin.dead && !b.isSleeping && b.speed > .3) || SL.projs.some(p => p.speed > .3); }
-function slClearProjs(){ for (const p of SL.projs) Matter.Composite.remove(SL.engine.world, p); SL.projs = []; }
+function slMoving(){ return SL.wait > 0 || SL.bodies.some(b => !b.plugin.dead && !b.isSleeping && b.speed > .3) || SL.projs.some(p => p.speed > .3); }
+function slClearProjs(){ for (const p of SL.projs) Matter.Composite.remove(SL.engine.world, p); if (SL.projs.length) for (const b of SL.bodies) Matter.Sleeping.set(b, false); SL.projs = []; }
 
 /* --- ritning av banan (delas av telefon och TV-repris) --- */
 function slWorld(c, W, Hh, sc, ox, oy){
