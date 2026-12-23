@@ -2989,7 +2989,7 @@ function avDraw(c, id, x, yBottom, hh){ const cv = avCanvas(id, hh > 150 ? 2 : 1
 function avEl(id, cls){ return h("img", { class: "av " + (cls || ""), src: avURL(id), alt: "", draggable: "false" }); }
 function avName(id){ const A = AV_LIST.find(a => a.id === avKey(id)); return A ? AV_NAMES[A.kind] : "Tomte"; }
 
-const APP_VERSION = "Julupplagan, version 7";
+const APP_VERSION = "Julupplagan, version 8";
 const TRICK_IMG = AV_FACES.aston;
 let SANTA_URL = "";
 const santaURL = () => SANTA_URL || (SANTA_URL = avCanvas("t0", 3).toDataURL());
@@ -3035,47 +3035,83 @@ function disc(m){ return h("span", { class: "disc", style: `--pc:${m.color}` }, 
 let mode = null, room = null, user = null;
 /* ================= Anslutning (PeerJS / WebRTC) ================= */
 const PREFIX = "julquiz-v1-";
+const PEER_OPT = window.PEER_TEST || { debug: 0 };
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const genCode = () => Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join("");
 const cleanCode = c => String(c || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+// klocka i en egen tråd: går i jämn takt även när fliken ligger i bakgrunden
+const KLOCKA = (() => {
+  const fns = []; let sist = 0;
+  const tick = () => { const n = Date.now(); if (n - sist < 200) return; const glapp = sist ? n - sist : 0; sist = n; for (const f of fns) try { f(n, glapp); } catch(e){ console.error(e); } };
+  try { const w = new Worker(URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 250)"], { type: "text/javascript" }))); w.onmessage = tick; } catch(_){}
+  setInterval(tick, 1000);
+  return f => { fns.push(f); };
+})();
+// håller skärmen tänd och hindrar webbläsaren från att söva sidan
+function hallVaken(){
+  let las = null;
+  const be = async () => { try { if (navigator.wakeLock && !las && document.visibilityState === "visible"){ las = await navigator.wakeLock.request("screen"); las.addEventListener("release", () => { las = null; }); } } catch(_){} };
+  be(); document.addEventListener("visibilitychange", be); document.addEventListener("pointerdown", be, true);
+  try { if (navigator.locks) navigator.locks.request("julquiz-" + rid(), () => new Promise(() => {})).catch(() => {}); } catch(_){}
+}
+const KVAR = 45000, KVAR_VILAR = 15 * 60000; // så länge behåller TV:n platsen för en mobil som inte hörs
 function hostTransport(onCode){
   const handlers = {}, peerFns = [], connFns = [], conns = new Map();
-  let peer = null, code = null, connected = false, tries = 0;
+  let peer = null, code = null, connected = false, tries = 0, nere = 0, puls = 0, startar = false;
   const setConn = v => { if (v !== connected){ connected = v; connFns.forEach(f => f(v)); } };
-  const snapshot = () => [...conns.entries()].map(([id, c]) => ({ peer: id, presence: c.presence || {}, sameTab: false, isMe: false, by: null }));
+  const snapshot = () => [...conns.entries()].map(([id, c]) => ({ peer: id, presence: c.presence || {}, vilar: !!c.vilar, sameTab: false, isMe: false, by: null }));
   const send = (c, m) => { try { if (c.conn.open) c.conn.send(m); } catch(e){} };
   const broadcast = m => { for (const c of conns.values()) send(c, m); };
+  const stang = c => { try { c.close(); } catch(_){} };
   function firePeers(joined){
     const ps = snapshot();
     peerFns.forEach(f => f({ peers: ps, joined: joined || [], left: [], updated: [] }));
     broadcast({ t: "r", list: ps.map(p => p.presence).filter(x => x && x.role === "player") });
   }
   function start(wanted){
-    code = wanted || genCode();
-    peer = new Peer(PREFIX + code, { debug: 0 });
-    peer.on("open", () => { tries = 0; lsSet("julquiz-tvcode", { code, at: Date.now() }); setConn(true); onCode(code); });
-    peer.on("error", e => {
-      if (e.type === "unavailable-id"){
-        try { peer.destroy(); } catch(_){}
-        tries++; setTimeout(() => start(tries < 3 ? code : null), tries < 3 ? 3000 : 0);
-      } else if (e.type !== "peer-unavailable"){ setConn(false); }
+    startar = false; code = wanted || genCode();
+    const p = peer = new Peer(PREFIX + code, PEER_OPT);
+    p.on("open", () => { if (p !== peer) return; tries = 0; nere = 0; lsSet("julquiz-tvcode", { code, at: Date.now() }); setConn(true); onCode(code); });
+    p.on("error", e => {
+      if (p !== peer) return;
+      if (e.type === "unavailable-id" && !conns.size){
+        startar = true; try { p.destroy(); } catch(_){}
+        tries++; setTimeout(() => start(tries < 6 ? code : null), tries < 6 ? 2500 : 0);
+      }
     });
-    peer.on("disconnected", () => { setConn(false); setTimeout(() => { try { if (!peer.destroyed) peer.reconnect(); } catch(_){} }, 1500); });
-    peer.on("connection", conn => {
-      conn.on("open", () => { conns.set(conn.peer, { conn, presence: {} }); firePeers(); });
+    p.on("disconnected", () => { if (p === peer && !nere) nere = Date.now(); });
+    p.on("connection", conn => {
+      conn.on("open", () => {
+        const old = conns.get(conn.peer); conns.set(conn.peer, { conn, presence: old ? old.presence : {}, seen: Date.now(), vilar: false });
+        if (old && old.conn !== conn) stang(old.conn); if (!old) firePeers();
+      });
       conn.on("data", m => {
         const c = conns.get(conn.peer);
         if (!c || !m || typeof m !== "object") return;
-        if (m.t === "p" && m.d && typeof m.d === "object"){ c.presence = m.d; firePeers([{ peer: conn.peer }]); }
+        if (c.conn !== conn){ if (c.conn.open) return; c.conn = conn; }
+        c.seen = Date.now(); if (c.vilar && !(m.t === "h" && m.v)){ c.vilar = false; firePeers(); }
+        if (m.t === "h"){ if (m.v && !c.vilar){ c.vilar = true; firePeers(); } send(c, { t: "h" }); }
+        else if (m.t === "p" && m.d && typeof m.d === "object"){
+          c.presence = m.d;
+          for (const [id, o] of conns) if (id !== conn.peer && o.presence && o.presence.pid === m.d.pid){ conns.delete(id); stang(o.conn); }
+          firePeers([{ peer: conn.peer }]);
+        }
         else if (m.t === "e" && typeof m.topic === "string") (handlers[m.topic] || []).forEach(f => f({ peer: conn.peer, data: m.d, isMe: false, sameTab: false, by: null }));
       });
-      const drop = () => { const c = conns.get(conn.peer); if (c && c.conn === conn){ conns.delete(conn.peer); firePeers(); } };
-      conn.on("close", drop); conn.on("error", drop);
+      // en bruten länk är inte samma sak som att spelaren gått: platsen står kvar en stund
     });
   }
   const saved = lsGet("julquiz-tvcode");
   start(saved && saved.code && Date.now() - saved.at < 8 * 3600e3 ? cleanCode(saved.code) : null);
-  setInterval(() => { if (peer && peer.disconnected && !peer.destroyed){ try { peer.reconnect(); } catch(_){} } }, 4000);
+  KLOCKA(now => {
+    if (now - puls < 1000) return; puls = now;
+    if (peer.destroyed && !startar){ startar = true; setTimeout(() => start(code), 1500); }
+    else if (peer.disconnected && !peer.destroyed && now % 3000 < 1100){ try { peer.reconnect(); } catch(_){} }
+    else if (peer.open){ nere = 0; setConn(true); if (document.hidden && now % 5000 < 1100) try { peer.socket.send({ type: "HEARTBEAT" }); } catch(_){} }
+    if (nere && now - nere > 10000) setConn(false);
+    let bort = false; for (const [id, c] of conns) if (now - c.seen > (c.vilar ? KVAR_VILAR : KVAR)){ conns.delete(id); stang(c.conn); bort = true; }
+    if (bort) firePeers();
+  });
   return {
     code: () => code,
     emit(topic, d){ broadcast({ t: "e", topic, d }); return Promise.resolve(); },
@@ -3088,36 +3124,51 @@ function hostTransport(onCode){
 }
 function playerTransport(code){
   const handlers = {}, peerFns = [], connFns = [];
-  let peer = null, conn = null, connAt = 0, connected = false, me = null, roster = [];
+  let peer = null, conn = null, ny = null, nyAt = 0, hord = 0, puls = 0, fraga = 0, connected = false, me = null, roster = [], omstart = 0;
   const setConn = v => { if (v !== connected){ connected = v; connFns.forEach(f => f(v)); } };
+  const stang = c => { try { if (c) c.close(); } catch(_){} };
+  const skicka = m => { if (conn && conn.open) try { conn.send(m); } catch(_){} };
+  // den nya länken tar över först när den är öppen, så att den gamla får leva så länge den kan
   function connect(){
     if (!peer || !peer.open) return;
-    try { if (conn) conn.close(); } catch(_){}
-    connAt = Date.now();
-    const c = conn = peer.connect(PREFIX + code, { reliable: true, serialization: "json" });
-    c.on("open", () => { if (c !== conn) return; setConn(true); if (me) try { c.send({ t: "p", d: me }); } catch(_){} });
+    if (ny && Date.now() - nyAt < 8000) return;
+    stang(ny); nyAt = Date.now();
+    const c = ny = peer.connect(PREFIX + code, { reliable: true, serialization: "json" });
+    if (!c){ ny = null; return; }
+    c.on("open", () => { if (c !== ny){ stang(c); return; } const old = conn; conn = c; ny = null; hord = Date.now(); fraga = 0; if (me) skicka({ t: "p", d: me }); setConn(true); if (old && old !== c) setTimeout(() => stang(old), 500); });
     c.on("data", m => {
-      if (c !== conn || !m || typeof m !== "object") return;
+      if (!m || typeof m !== "object" || (c !== conn && c !== ny)) return;
+      if (c === conn){ hord = Date.now(); fraga = 0; setConn(true); }
       if (m.t === "e" && typeof m.topic === "string") (handlers[m.topic] || []).forEach(f => f({ peer: "tv", data: m.d, isMe: false, sameTab: false, by: null }));
       else if (m.t === "r"){ roster = Array.isArray(m.list) ? m.list : []; const ps = roster.map(p => ({ peer: "", presence: p })); peerFns.forEach(f => f({ peers: ps, joined: [], left: [], updated: [] })); }
     });
-    const lost = () => { if (c === conn){ conn = null; setConn(false); } };
+    const lost = () => { if (c === conn){ conn = null; connect(); } else if (c === ny) ny = null; };
     c.on("close", lost); c.on("error", lost);
   }
-  peer = new Peer({ debug: 0 });
-  peer.on("open", connect);
-  peer.on("error", e => { if (e.type === "peer-unavailable"){ conn = null; setConn(false); } });
-  setInterval(() => {
-    if (!peer || peer.destroyed) return;
-    if (peer.disconnected){ try { peer.reconnect(); } catch(_){} return; }
-    if (!peer.open || (conn && conn.open)) return;
-    if (conn && Date.now() - connAt < 7000) return;
-    connect();
-  }, 2500);
+  function start(){
+    const p = peer = new Peer(PEER_OPT);
+    p.on("open", () => { if (p === peer && !(conn && conn.open)){ ny = null; connect(); } });
+    p.on("error", e => { if (p === peer && e.type === "peer-unavailable" && ny){ const c = ny; ny = null; stang(c); } });
+  }
+  start();
+  // när man kommer tillbaka till sidan: fråga TV:n direkt, och koppla om ifall den inte svarar
+  const vakna = () => { if (document.hidden) return; skicka({ t: "h" }); fraga = Date.now(); if (peer && peer.disconnected && !peer.destroyed) try { peer.reconnect(); } catch(_){} if (!(conn && conn.open)) connect(); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) skicka({ t: "h", v: 1 }); else vakna(); });
+  addEventListener("pageshow", vakna); addEventListener("focus", vakna); addEventListener("online", vakna); addEventListener("pagehide", () => skicka({ t: "h", v: 1 }));
+  KLOCKA((now, glapp) => {
+    if (glapp > 4000 && !document.hidden){ hord = Math.max(hord, now - 9000); vakna(); return; }
+    if (now - puls < 1000) return; puls = now;
+    if (peer.destroyed){ if (now - omstart > 4000){ omstart = now; ny = null; start(); } }
+    else if (peer.disconnected && now % 3000 < 1100){ try { peer.reconnect(); } catch(_){} }
+    const lever = conn && conn.open;
+    if (lever && now % 3000 < 1100) skicka(document.hidden ? { t: "h", v: 1 } : { t: "h" });
+    if (!lever || now - hord > 9000 || (fraga && now - fraga > 2000)) connect();
+    if (now - hord > (hord ? 14000 : 0)) setConn(false);
+  });
   return {
-    emit(topic, d){ if (conn && conn.open) try { conn.send({ t: "e", topic, d }); } catch(_){} return Promise.resolve(); },
+    emit(topic, d){ skicka({ t: "e", topic, d }); return Promise.resolve(); },
     on(topic, fn){ (handlers[topic] = handlers[topic] || []).push(fn); return () => {}; },
-    presence(p){ me = { ...(me || {}), ...p }; if (conn && conn.open) try { conn.send({ t: "p", d: me }); } catch(_){} return Promise.resolve(); },
+    presence(p){ me = { ...(me || {}), ...p }; skicka({ t: "p", d: me }); return Promise.resolve(); },
     onPeers(fn){ peerFns.push(fn); return () => {}; },
     peers: () => roster.map(p => ({ peer: "", presence: p })),
     onConnection(fn){ connFns.push(fn); setTimeout(() => fn(connected), 0); return () => {}; }
@@ -3400,10 +3451,12 @@ function pidOf(peer){
   return m ? m.pid : null;
 }
 function addScore(pid, p){ H.scores[pid] = (H.scores[pid] || 0) + p; }
-function allAnswered(){ const on = onlinePids(); return on.length > 0 && on.every(p => H.answers[p]); }
+const vakna = () => { const on = onlinePids(), v = on.filter(p => !H.players[p].vilar); return v.length ? v : on; };
+function allAnswered(){ const on = vakna(); return on.length > 0 && on.every(p => H.answers[p]); }
 
 /* --- schemaläggning med paus --- */
-function sched(fn, ms){ clearTimeout(H.t); H.pending = fn; H.waiting = false; H.t = setTimeout(fire, ms); }
+function sched(fn, ms){ clearTimeout(H.t); H.pending = fn; H.waiting = false; H.due = Date.now() + ms; H.t = setTimeout(fire, ms); }
+KLOCKA(n => { if (mode === "tv" && document.hidden && H.pending && !H.waiting && n >= H.due) fire(); if (mode === "tv" && document.hidden && H.ph === "slingrep" && SL.rep) slReplayTick(); });
 function fire(){
   clearTimeout(H.t);
   if (!H.pending) return;
@@ -3609,7 +3662,7 @@ function onPeersTV(ch){
     if (p.presence && p.presence.role === "tv" && !p.sameTab) tvs++;
     const m = cleanMeta(p.presence); if (!m) continue;
     const isNew = !H.players[m.pid];
-    H.players[m.pid] = { ...m, online: true };
+    H.players[m.pid] = { ...m, online: true, vilar: !!p.vilar };
     seen[m.pid] = true;
     if (isNew){ SFX.join(); if (H.ph !== "lobby" && H.scores[m.pid] == null) H.scores[m.pid] = 0; }
   }
@@ -3953,7 +4006,7 @@ function onFire(msg){
   const sc = Math.max(0, Math.min(40000, d.sc | 0)), cur = SL.pl[pid];
   if (cur && sh.length < cur.sh.length) return;
   SL.pl[pid] = { n: sh.length, sc, sh };
-  const on = onlinePids();
+  const on = vakna();
   if (!SL.ending && on.length && on.every(p => SL.pl[p] && SL.pl[p].n >= 3)){ SL.ending = true; sched(slTimeUp, 1800); }
 }
 function slTimeUp(){
@@ -3972,7 +4025,7 @@ function slReplayTick(){
     if (now - R.t0 > 1700){ SL.sub = "fly"; SL.aim = null; slLaunch(R.pid, sh.w, sh.a, sh.p); R.k = 0; R.acc = 0; R.last = now; R.phase = "fly"; }
   } else if (R.phase === "fly"){
     const sh = R.shots[R.i];
-    R.acc += Math.min(100, now - R.last); R.last = now;
+    R.acc += Math.min(400, now - R.last); R.last = now;
     while (R.acc >= SLDT && R.phase === "fly"){
       R.acc -= SLDT;
       if (R.k === sh.b){ const p = SL.projs.find(q => q.plugin.who === "josef" && !q.plugin.ex); if (p) slExplode(p); }
@@ -4768,7 +4821,7 @@ function onPack(msg){
   if (done) PACK.pops.push({ pid, t: performance.now(), txt: "🚚 KLAR!" });
   const g = done && typeof d.g === "string" && d.g.length === PK_W * PK_H ? d.g.replace(/[^IOTLJSZ.]/g, ".") : (cur && cur.g) || "";
   PACK.p[pid] = { c, f: Math.round(f * 100), done, t, p, g };
-  if (done){ changed(); const on = onlinePids(); if (!PACK.ending && on.length && on.every(q => PACK.p[q] && PACK.p[q].done)){ PACK.ending = true; sched(packEnd, 1500); } }
+  if (done){ changed(); const on = vakna(); if (!PACK.ending && on.length && on.every(q => PACK.p[q] && PACK.p[q].done)){ PACK.ending = true; sched(packEnd, 1500); } }
 }
 function packRanking(){ return Object.keys(PACK.p).filter(p => PACK.p[p].c > 0).sort((a, b) => (PACK.p[b].p - PACK.p[a].p) || (PACK.p[b].f - PACK.p[a].f)); }
 function packEnd(){
@@ -5160,7 +5213,7 @@ function onRaceTap(msg){
     RACE.raw[pid] = raw; RACE.fin[pid] = Math.max(RACE_RECORD, raw);
     tone(660, .1, "triangle", 0, .2); tone(990, .2, "triangle", .1, .2);
     changed();
-    if (!RACE.ending && onlinePids().every(p => RACE.fin[p])){ RACE.ending = true; sched(raceEnd, 1800); }
+    if (!RACE.ending && vakna().every(p => RACE.fin[p])){ RACE.ending = true; sched(raceEnd, 1800); }
   }
 }
 function raceRanking(){
@@ -5469,7 +5522,7 @@ function kartPhysics(dt){
     if (sb.life <= 0 && !sb.hit) for (let k = 0; k < 6; k++) KART.sparks.push({ x: sb.x, y: sb.y, vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 120, life: .4, foam: true, col: "#FFFFFF" });
   }
   KART.balls = KART.balls.filter(sb => sb.life > 0);
-  const online = onlinePids().filter(p => KART.cars[p]);
+  const online = vakna().filter(p => KART.cars[p]);
   if (!KART.ending && online.length && online.every(p => KART.fin[p])){ KART.ending = true; sched(kartEnd, 1800); }
   else if (!KART.ending && KART.firstFin && now - KART.firstFin > 25000){ KART.ending = true; kartEnd(); }
 }
@@ -5983,7 +6036,7 @@ function stateMsg(){
   if (JSON.stringify(st).length > 3800) delete st.q;
   return st;
 }
-function pub(){ if (room && tvConn) room.emit("state", stateMsg()).catch(() => {}); }
+function pub(){ if (room) room.emit("state", stateMsg()).catch(() => {}); }
 function changed(){ pub(); tvRender(); }
 
 /* --- TV-rendering --- */
@@ -6213,7 +6266,8 @@ async function startTV(){
   room.onConnection(cn => { tvConn = cn; if (cn) pub(); tvRender(); }, e => { tvFatal = "Anslutningen till spelet bröts. Ladda om sidan för att försöka igen."; tvRender(true); });
   room.onPeers(onPeersTV);
   room.on("answer", onAnswer); room.on("buzz", onBuzz); room.on("react", onReact); room.on("tap", onTap); room.on("ctl", onCtl); room.on("aim", onAim); room.on("fire", onFire); room.on("boom", onBoom); room.on("pick", onPick); room.on("tw", m => H.ph === "pack" ? onPack(m) : onTw(m)); room.on("kart", onKart); room.on("war", onWar); room.on("fill", onFill); room.on("tap", onRaceTap);
-  setInterval(pub, 2500);
+  let pubAt = 0; KLOCKA(n => { if (n - pubAt >= 2000){ pubAt = n; pub(); } });
+  hallVaken();
   document.addEventListener("keydown", e => {
     if (e.target && e.target.tagName === "INPUT") return;
     if ((e.key === " " || e.key === "Enter") && H.ph === "lobby" && document.activeElement === document.body){ e.preventDefault(); startGame(); }
@@ -6230,6 +6284,7 @@ const PL = { code: "", me: null, st: null, key: "", conn: false, showDisc: false
   my: {}, goAt: {}, rms: {}, early: {}, deadline: 0, lockDeadline: 0, taps: 0, tapQid: 0, tapDone: false, tapSent: 0, tapIv: null, fired: {}, firedW: {}, picked: {}, tricked: {}, editing: false, draft: null };
 
 async function startPlayer(){
+  hallVaken();
   mode = "spela";
   const saved = lsGet("julquiz-me");
   if (saved && saved.pid && saved.name){ PL.me = { pid: saved.pid, name: saved.name, emoji: avOk(saved.emoji) ? saved.emoji : EMOJIS[0], color: avColor(avOk(saved.emoji) ? saved.emoji : EMOJIS[0]) }; }
