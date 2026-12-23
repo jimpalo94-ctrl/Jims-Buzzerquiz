@@ -7115,7 +7115,7 @@ function avDraw(c, id, x, yBottom, hh){ const cv = avCanvas(id, hh > 150 ? 2 : 1
 function avEl(id, cls){ return h("img", { class: "av " + (cls || ""), src: avURL(id), alt: "", draggable: "false" }); }
 function avName(id){ const A = AV_LIST.find(a => a.id === avKey(id)); return A ? AV_NAMES[A.kind] : "Tomte"; }
 
-const APP_VERSION = "Julquiz 3D, version 4";
+const APP_VERSION = "Julquiz 3D, version 5";
 const TRICK_IMG = AV_FACES.aston;
 let SANTA_URL = "";
 const santaURL = () => SANTA_URL || (SANTA_URL = avCanvas("t0", 3).toDataURL());
@@ -7548,7 +7548,7 @@ function buildSteps(len){
   const rounds = [
     { title: "Julfrågor", desc: "Välj rätt svar på telefonen. Ibland är det flerval, ibland sant eller falskt. Ju snabbare du svarar, desto fler poäng.", items: draw("mc", MCPOOL, L.mc).map(e => e.mk()) },
     { title: "Renracet", desc: "Alla rider på varsin ren mot Nordpolen. Tryck växelvis med två fingrar på telefonen, så snabbt du kan, så springer din ren fortare. Först fram till Nordpolen vinner.", items: [{ t: "race" }] },
-    { title: "Klicka när du ser tomten", desc: "Fyra omgångar. Skärmen är röd. Tryck på telefonen så fort tomten dyker upp! Men se upp: en gång kommer Aston fram i stället, och trycker du då blir det minuspoäng. Trycker du innan något syns blir det noll poäng.", items: Array.from({ length: 4 }, (_, i) => ({ t: "react", trick: tricks.has(i) })) },
+    { title: "Klicka när du ser tomten", desc: "Fyra omgångar. Skärmen är röd. Tryck på telefonen så fort tomten dyker upp! Trycker du innan något syns blir det noll poäng.", items: Array.from({ length: 4 }, (_, i) => ({ t: "react", trick: tricks.has(i) })) },
     { title: "Närmast vinner", desc: "Skriv in en siffra. Den som kommer närmast rätt svar vinner. Exakt rätt ger 500 poäng extra.", items: draw("es", EST, L.es).map(r => ({ t: "est", q: r[0], a: r[1], u: r[2] })) },
     { title: "Snöbollskriget", desc: "Alla spelar samtidigt på sin egen mobil. Vänd mobilen på sidan. Du har tre snöbollar: Smällsnöbollen, Snöbollen och Jättesnöbollen, och väljer själv ordningen uppe till vänster. Dra bakåt och släpp för att slunga. Smällsnöbollen flyger rakt och smäller när den träffar, eller när du trycker på skärmen. Riv tornet av julklappar och träffa guldklapparna! Efteråt visas vinnarens tre kast i repris på TV:n.", items: [{ t: "sling" }] },
     { title: "Var i Europa?", desc: "Sätt en flagga på kartan där du tror att platsen finns. Zooma med två fingrar. Ingen ser de andras flaggor förrän alla har satt sin. Närmast vinner.", items: draw("geu", GEO_EU, L.ge).map(r => ({ t: "geo", q: r[0], name: r[1], lat: r[2], lon: r[3], m: "eu" })) },
@@ -7674,10 +7674,10 @@ function trickArt(cls){
 }
 function trickReveal(){
   for (const pid in H.answers) if (H.answers[pid].trick){ H.res[pid] = { trick: true, p: -300 }; addScore(pid, -300); }
-  H.ph = "rtrickr"; changed(); sched(next, 6000);
+  H.ph = "rtrickr"; SFX.buzz(); changed(); sched(next, 6000);
 }
 function reactGo(){
-  if (H.step && H.step.trick){ H.ph = "rtrick"; H.dur = 3000; H.deadline = Date.now() + 3000; SFX.buzz(); changed(); sched(trickReveal, 3000); return; } H.ph = "rgo"; H.dur = 4000; H.deadline = Date.now() + 4000; SFX.go(); changed(); sched(reactReveal, 4000); }
+  if (H.step && H.step.trick){ H.ph = "rtrick"; H.dur = 3000; H.deadline = Date.now() + 3000; SFX.go(); changed(); sched(trickReveal, 3000); return; } H.ph = "rgo"; H.dur = 4000; H.deadline = Date.now() + 4000; SFX.go(); changed(); sched(reactReveal, 4000); }
 function reactReveal(){
   const good = Object.entries(H.answers).filter(([, a]) => !a.early).sort((a, b) => a[1].ms - b[1].ms);
   const pts = [500, 300, 150];
@@ -10463,7 +10463,7 @@ function onState(msg){
   if (st.kt && PL.me){ const km = (st.kt.p || {})[PL.me.pid]; const a = document.getElementById("klap"), b = document.getElementById("kplace"), sh = document.getElementById("kshots"); if (km){ if (a) a.textContent = `Varv ${Math.min(KLAPS, km[0] + 1)}/${KLAPS}`; if (b) b.textContent = `Plats ${km[1]}`; PL.kShots = km[3]; if (sh){ sh.textContent = "⚪".repeat(km[3]) || "Slut"; const fb = document.querySelector(".kbtn.fire"); if (fb) fb.disabled = !km[3]; } } }
   if (PL.me && (st.dup || []).includes(PL.me.pid) && !PL.editing){ PL.editing = true; PL.dupMsg = true; PL.draft = null; }
   if (st.tw){ const el = document.getElementById("twpot"); if (el) el.textContent = `Pott ${fmt(st.tw.pot)} p`; }
-  if (st.ph === "rgo" && !PL.goAt[st.qid]){ PL.goAt[st.qid] = performance.now(); vibrate(80); }
+  if ((st.ph === "rgo" || st.ph === "rtrick") && !PL.goAt[st.qid]){ PL.goAt[st.qid] = performance.now(); vibrate(80); }
   if (st.ph === "buzz" && PL.me && st.lock === PL.me.pid) PL.lockDeadline = Date.now() + (st.lrem || 0);
   if (st.ph === "tap" && PL.tapQid !== st.qid) startTapRace(st.qid);
   phRender();
