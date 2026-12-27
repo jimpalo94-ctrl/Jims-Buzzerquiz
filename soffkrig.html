@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f2b431">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Soffkrig</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--vagg:#f2b431;--soffa:#0e5f58;--golv:#2c1620;--ink:#2c1620;--korall:#ff4f3f;--gradde:#fff3d9;--bla:#45c8ff;
+  --l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--golv);color:var(--ink);font:500 16px/1.45 Rubik,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,.big{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1}
+
+/* Startskärm */
+.screen{position:fixed;inset:0;overflow:auto;background:var(--vagg);z-index:20}
+#home svg{position:absolute;inset:0;width:100%;height:100%}
+.panel{position:relative;min-height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:20px;max-width:460px;margin:auto;padding:calc(28px + var(--t)) 20px calc(20px + var(--b))}
+#home h1{font-size:clamp(46px,15vw,76px)}
+#home .lead{margin-top:10px;max-width:22em}
+.stack{display:grid;gap:10px}
+.btn{border:0;border-radius:12px;min-height:54px;padding:10px 18px;font-weight:800;font-size:18px;background:var(--gradde);color:var(--ink)}
+.btn.main{background:var(--korall);color:#2c0a06}
+.btn.quiet{background:transparent;color:var(--gradde);font-size:16px;font-weight:500;text-decoration:underline;text-underline-offset:4px;min-height:44px}
+.btn:active{transform:translateY(2px)}
+.btn:disabled{opacity:.55}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.field{width:100%;min-height:54px;border:0;border-radius:12px;padding:10px 16px;background:var(--gradde);-webkit-user-select:text;user-select:text}
+#code{text-transform:uppercase;letter-spacing:.15em;font-weight:800}
+#code::placeholder{letter-spacing:0;font-weight:500;text-transform:none}
+.hint{color:var(--gradde);font-size:14px;text-align:center}
+
+/* Lobby */
+#lobby{background:var(--soffa);color:var(--gradde)}
+#lobby .in{min-height:100%;display:flex;flex-wrap:wrap;gap:24px 40px;align-items:center;justify-content:center;padding:calc(20px + var(--t)) calc(20px + var(--r)) calc(20px + var(--b)) calc(20px + var(--l))}
+#qr{background:#fff;border-radius:14px;padding:14px;width:min(62vw,240px);aspect-ratio:1}
+#qr svg{display:block;width:100%;height:100%}
+#lobby .code{font-size:46px;letter-spacing:.08em;margin-top:12px;text-align:center;color:var(--vagg)}
+#lobby .side{width:min(100%,360px);display:grid;gap:14px}
+#lobby h2{font-size:30px}
+.pl{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:2px solid #ffffff2e}
+.pl b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl span{flex:none}
+.pick{display:flex;gap:8px;align-items:center}
+.pick button{flex:1;min-height:46px;border-radius:10px;border:2px solid #ffffff55;background:none;color:inherit;font-weight:700}
+.pick button[aria-pressed=true]{background:var(--vagg);border-color:var(--vagg);color:var(--ink)}
+
+/* Spelet */
+#game{position:fixed;inset:0;background:#000;overflow:hidden;color:#fff;touch-action:none}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .14s ease-out}
+#gl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#hurt{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#a0000022 25%,#a80c0ccc 78%,#7a0000f2)}
+#white{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.hud{position:absolute;pointer-events:none;text-shadow:0 1px 3px #000b}
+#clock{left:calc(16px + var(--l));top:calc(12px + var(--t));font-size:26px}
+#score{left:50%;top:calc(10px + var(--t));transform:translateX(-50%);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px 12px;align-items:center;width:min(48vw,380px);font-weight:700;font-size:14px}
+#score .big{font-size:26px;white-space:nowrap}
+#score span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#score span:first-child{text-align:right}
+#ohp{grid-column:1/-1}
+.bar{height:8px;border-radius:4px;background:#0009;overflow:hidden;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;width:100%;background:var(--korall);transition:width .18s}
+.bar i.s{background:var(--bla);height:3px}
+#net{right:calc(16px + var(--r));top:calc(14px + var(--t));font-size:13px;font-weight:700}
+#cross{left:50%;top:50%;width:44px;height:44px;margin:-22px;color:#fff;transition:color .08s}
+#cross.on{color:var(--korall)}
+#cross svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 2px #000a)}
+#hitm{left:50%;top:50%;width:64px;height:64px;margin:-32px;opacity:0}
+#dmg{left:calc(50% + 34px);top:calc(50% - 34px);font-size:32px;opacity:0;white-space:nowrap}
+#dmg small{display:block;font:800 13px Rubik,sans-serif}
+#toast{left:50%;top:calc(82px + var(--t));transform:translateX(-50%);display:grid;gap:6px;justify-items:center;width:80vw}
+#toast div{background:#1b0e14d9;padding:7px 16px;border-radius:8px;font-weight:700;font-size:15px;text-shadow:none;animation:pop 2.2s forwards;text-align:center}
+@keyframes pop{0%{opacity:0;transform:translateY(-8px)}8%,80%{opacity:1;transform:none}100%{opacity:0}}
+#me{left:50%;bottom:calc(14px + var(--b));transform:translateX(-50%);width:min(40vw,280px)}
+#me .bar{height:14px;border-radius:7px}#me .bar i.s{height:5px}
+#me div:first-child{display:flex;justify-content:space-between;font-weight:800;font-size:15px;margin-bottom:4px}
+.ctl{position:absolute;border:3px solid #fff;border-radius:50%;background:#0003;color:#fff;font-weight:800;touch-action:none;display:grid;place-items:center;text-shadow:0 1px 3px #000}
+.ctl:active,.ctl.on{background:#fff6}
+#aim{left:calc(22px + var(--l));bottom:calc(60px + var(--b));width:88px;height:88px}
+#fire{right:calc(22px + var(--r));bottom:calc(48px + var(--b));width:108px;height:108px;font-size:18px;background:#ff4f3f66}
+#rel{right:calc(34px + var(--r));bottom:calc(172px + var(--b));width:76px;height:76px;font-size:14px;line-height:1.15}
+#arrow{left:50%;top:50%;width:0;height:0;opacity:0}
+#arrow div{position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;background:var(--bla);color:#06222f;font-weight:800;font-size:13px;border-radius:8px;padding:5px 10px;text-shadow:none}
+#ring{left:50%;top:50%;width:84px;height:84px;margin:-42px;opacity:0}
+#center{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;padding:20px;background:#2c1620b8;z-index:3}
+#center .big{font-size:clamp(44px,14vw,110px)}
+#center p{font-weight:700;font-size:18px;max-width:24em}
+#quit{position:absolute;right:calc(12px + var(--r));top:calc(38px + var(--t));min-height:44px;padding:0 6px;border:0;background:none;color:#fff;font-size:14px;font-weight:700;text-decoration:underline;text-shadow:0 1px 3px #000}
+
+/* Resultat och fel */
+#result{background:var(--korall)}#result.win{background:var(--vagg)}#result.err{background:var(--gradde)}
+#result .in{min-height:100%;display:grid;place-content:center;justify-items:center;text-align:center;gap:18px;padding:24px}
+#result h2{font-size:clamp(40px,12vw,84px)}
+#result .num{font-size:clamp(60px,18vw,120px)}
+#result p{max-width:30em}
+#result .stack{width:min(80vw,320px)}
+#result .btn.quiet{color:var(--ink)}
+@media (max-height:480px) and (orientation:landscape){
+  .panel{max-width:none;flex-direction:row;align-items:center;padding-inline:calc(28px + var(--l)) calc(28px + var(--r))}
+  .panel>*{flex:1}#home .hint{text-align:left;color:var(--ink)}#home .btn.quiet{color:var(--ink)}#home .panel>:first-child{align-self:flex-start}#home h1{font-size:44px}#home .lead{margin-top:4px;font-size:15px;max-width:13em}
+  #aim{bottom:calc(50px + var(--b))}#fire{bottom:calc(28px + var(--b))}#rel{bottom:calc(146px + var(--b))}
+  #qr{width:min(44vh,200px)}#lobby .code{font-size:36px}#result .in{gap:8px}#toast{top:calc(70px + var(--t))}
+}
+@media (prefers-reduced-motion:reduce){#cam{transition:none}}
+</style>
+</head>
+<body>
+
+<div id="game" hidden>
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="gl"></canvas>
+  <div id="hurt"></div><div id="white"></div>
+  <div id="cross" class="hud"><svg viewBox="-22 -22 44 44" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M0-20V-9M0 20V9M-20 0H-9M20 0H9"/><circle r="1.6" fill="currentColor" stroke="none"/></svg></div>
+  <div id="hitm" class="hud"><svg viewBox="-32 -32 64 64" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M-26-26l13 13M26-26l-13 13M-26 26l13-13M26 26l-13-13"/></svg></div>
+  <div id="ring" class="hud"><svg viewBox="-42 -42 84 84" fill="none" stroke-width="6"><circle r="36" stroke="#0007"/><circle id="ringp" r="36" stroke="#45c8ff" stroke-dasharray="226" stroke-dashoffset="226" transform="rotate(-90)"/></svg></div>
+  <div id="dmg" class="hud big"></div>
+  <div id="arrow" class="hud"><div></div></div>
+  <div id="clock" class="hud big">2:00</div>
+  <div id="score" class="hud"><span id="nme"></span><b class="big" id="pts">0–0</b><span id="nop"></span><div id="ohp" class="bar"><i></i><i class="s"></i></div></div>
+  <div id="net" class="hud"></div>
+  <div id="toast" class="hud"></div>
+  <div id="me" class="hud"><div><span id="hpn">100</span><span id="shn"></span></div><div class="bar"><i></i><i class="s"></i></div></div>
+  <button id="aim" class="ctl">SIKTA</button>
+  <button id="fire" class="ctl">SKJUT</button>
+  <button id="rel" class="ctl"><span id="amm">17<br>+2 mag</span></button>
+  <button id="quit">Avsluta</button>
+  <div id="center" hidden><div class="big"></div><p></p></div>
+</div>
+
+<div id="home" class="screen">
+  <svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <rect width="400" height="800" y="-400" fill="#f2b431"/><rect width="400" height="560" fill="#f2b431"/>
+    <rect x="-600" y="520" width="1600" height="280" fill="#2c1620"/>
+    <g fill="#e09c1f"><path d="M250 210h110v130H250z"/></g><path d="M260 220h90v110h-90z" fill="#fff3d9"/><path d="M260 330l32-52 22 28 14-18 22 42z" fill="#0e5f58"/><circle cx="328" cy="246" r="11" fill="#ff4f3f"/>
+    <!-- golvlampa -->
+    <path d="M52 330h6v196h-6z" fill="#2c1620"/><path d="M24 330l16-54h30l16 54z" fill="#ff4f3f"/><ellipse cx="55" cy="526" rx="26" ry="6" fill="#2c1620"/>
+    <!-- strålar -->
+    <path d="M128 402L420 372" stroke="#45c8ff" stroke-width="7" stroke-linecap="round"/><path d="M128 402L420 372" stroke="#fff" stroke-width="2.5"/>
+    <path d="M270 418L-20 436" stroke="#ff4f3f" stroke-width="7" stroke-linecap="round"/><path d="M270 418L-20 436" stroke="#fff" stroke-width="2.5"/>
+    <!-- spelare vänster -->
+    <g><circle cx="98" cy="396" r="27" fill="#e9b08a"/><path d="M70 392c0-34 56-38 57-4-16 2-22-9-26-9-6 10-20 14-31 13z" fill="#5a2a1a"/><path d="M58 470c0-34 18-48 40-48s40 16 40 48z" fill="#45c8ff"/><path d="M104 440l22-28" stroke="#e9b08a" stroke-width="13" stroke-linecap="round"/><rect x="117" y="386" width="17" height="32" rx="4" transform="rotate(6 125 402)" fill="#2c1620"/></g>
+    <!-- spelare höger -->
+    <g><path d="M268 400c0-40 66-40 66 0v42h-66z" fill="#2c1620"/><circle cx="301" cy="404" r="26" fill="#c98058"/><path d="M274 400c4-28 50-30 54 0-18-2-30-8-36-14-4 8-10 12-18 14z" fill="#2c1620"/><path d="M260 474c0-32 18-46 41-46s41 16 41 46z" fill="#ff4f3f"/><path d="M294 448l-20-24" stroke="#c98058" stroke-width="13" stroke-linecap="round"/><rect x="264" y="402" width="17" height="32" rx="4" transform="rotate(-4 272 418)" fill="#fff3d9"/></g>
+    <!-- soffa -->
+    <rect x="34" y="440" width="332" height="96" rx="24" fill="#0e5f58"/><rect x="60" y="484" width="138" height="42" rx="12" fill="#177a70"/><rect x="202" y="484" width="138" height="42" rx="12" fill="#177a70"/><rect x="20" y="468" width="46" height="78" rx="20" fill="#0a4a45"/><rect x="334" y="468" width="46" height="78" rx="20" fill="#0a4a45"/><path d="M48 544h12v16H48zM340 544h12v16h-12z" fill="#5a2a1a"/>
+    <!-- katt -->
+    <path d="M178 446c-4-30 6-44 6-56l12 9h12l12-9c0 12 10 26 6 56z" fill="#fff3d9"/><path d="M191 411h7M206 411h7" stroke="#2c1620" stroke-width="4" stroke-linecap="round"/><path d="M199 419h6l-3 4z" fill="#ff4f3f"/>
+  </svg>
+  <div class="panel">
+    <div><h1>Soffkrig</h1><p class="lead">Mobilkameran är siktet. Hitta motståndaren hemma och skjut först.</p></div>
+    <div class="stack">
+      <input id="name" class="field" maxlength="12" placeholder="Ditt namn" autocomplete="off" aria-label="Ditt namn">
+      <button id="bHost" class="btn main">Skapa spel</button>
+      <div class="row"><input id="code" class="field" maxlength="4" placeholder="Rumskod" autocomplete="off" autocapitalize="characters" aria-label="Rumskod"><button id="bJoin" class="btn">Gå med</button></div>
+      <button id="bSolo" class="btn quiet">Öva ensam</button>
+      <p class="hint">Plocka undan det man kan snubbla på, och gå – spring inte.</p>
+    </div>
+  </div>
+</div>
+
+<div id="lobby" class="screen" hidden><div class="in">
+  <div id="qrbox"><div id="qr"></div><div class="code big" id="lcode"></div></div>
+  <div class="side">
+    <h2 id="lh">Skanna för att gå med</h2>
+    <div><div class="pl"><b id="l1"></b><span id="s1"></span></div><div class="pl"><b id="l2"></b><span id="s2"></span></div></div>
+    <div class="pick" id="mins"><button data-m="2">2 min</button><button data-m="3">3 min</button><button data-m="5">5 min</button></div>
+    <button id="bStart" class="btn main" disabled>Starta duellen</button>
+    <button id="bBack" class="btn quiet">Tillbaka</button>
+  </div>
+</div></div>
+
+<div id="result" class="screen" hidden><div class="in"><h2></h2><div class="num big"></div><p></p><div class="stack"><button id="bAgain" class="btn">Ny duell</button><button id="bHome" class="btn quiet">Till startsidan</button></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+/* ---------- Inställningar att skruva på ---------- */
+const MAG=17, START_MAGS=2, SHOT_MS=260, RELOAD_MS=1300, RESPAWN_MS=5000, SAFE_MS=2500;
+const DAMAGE={huvud:50,kropp:25,ben:15};
+const VISION='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0';
+const MODEL='https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
+
+const $=i=>document.getElementById(i), now=()=>performance.now(), rnd=(a,b)=>a+Math.random()*(b-a);
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const G={mode:null,phase:'home',mins:3,endsAt:0,hp:100,sh:0,alive:true,safeTill:0,deaths:0,ammo:MAG,mags:START_MAGS,reloadTill:0,nextShot:0,aim:false,firing:false,
+  shots:0,hits:0,opp:null,meReady:false,name:'Spelare'};
+const newOpp=(name,cid)=>({name,cid,ready:false,hp:100,sh:0,deaths:0});
+
+/* ---------- Ljud ---------- */
+let ac,noiseBuf;
+function audioOn(){try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+  if(!noiseBuf){noiseBuf=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}}catch{}}
+function tone(type,f1,f2,dur,vol,at=0){if(!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}
+function hiss(freq,dur,vol,at=0){if(!ac)return;const t=ac.currentTime+at,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='bandpass';f.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+dur)}
+const snd={shot(){tone('sawtooth',1500,130,.17,.22);tone('square',240,50,.1,.2);hiss(1800,.1,.45)},
+  hit(){tone('sine',1250,1250,.07,.35);tone('sine',1900,1900,.08,.25,.05)},head(){tone('sine',1700,1700,.09,.4);tone('sine',2500,2500,.16,.35,.07)},
+  hurt(){tone('sawtooth',210,60,.26,.4);hiss(500,.16,.6)},empty(){hiss(3500,.03,.5)},reload(){hiss(2200,.05,.6);hiss(1300,.07,.7,.55);hiss(2800,.05,.7,1.05)},
+  pick(){[660,880,1320].forEach((f,i)=>tone('triangle',f,f,.13,.3,i*.07))},beep(h){tone('square',h?1050:520,h?1050:520,h?.4:.13,.16)},
+  ko(){tone('sawtooth',520,45,.7,.4);hiss(700,.4,.5)},win(){[523,659,784,1047].forEach((f,i)=>tone('triangle',f,f,.28,.3,i*.13))}};
+const buzz=p=>{try{navigator.vibrate?.(p)}catch{}};
+
+/* ---------- Skärmar ---------- */
+function show(id){for(const s of['home','lobby','result'])$(s).hidden=s!==id;$('game').hidden=id!=='game'&&id!=='lobby'}
+function center(big,small){const c=$('center');c.hidden=big==null;if(big!=null){c.children[0].textContent=big;c.children[1].textContent=small||''}}
+function toast(t){const d=document.createElement('div');d.textContent=t;$('toast').append(d);setTimeout(()=>d.remove(),2200);while($('toast').children.length>3)$('toast').firstChild.remove()}
+function fail(title,text){stopAll();show('result');$('result').className='screen err';const[h,n,p]=$('result').querySelectorAll('h2,.num,p');h.textContent=title;n.textContent='';p.textContent=text;$('bAgain').hidden=true}
+
+/* ---------- Kamera, gyro och personigenkänning ---------- */
+const cam=$('cam');let stream,detector,detPromise,detMs=60,oriented=false;
+const ori={a:0,b:90,g:0};
+addEventListener('deviceorientation',e=>{if(e.beta==null)return;oriented=true;ori.a=e.alpha||0;ori.b=e.beta;ori.g=e.gamma});
+function askOrientation(){const D=window.DeviceOrientationEvent;return D?.requestPermission?D.requestPermission().catch(()=>{}):null}
+async function openCamera(){
+  if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(new Error(),{name:'Insecure'});
+  if(stream?.active)return;
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}});
+  cam.srcObject=stream;await cam.play().catch(()=>{});
+}
+function loadDetector(){return detPromise??=(async()=>{
+  const v=await import(VISION+'/vision_bundle.mjs'),files=await v.FilesetResolver.forVisionTasks(VISION+'/wasm');
+  const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const make=async d=>{const o=await v.ObjectDetector.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'IMAGE',scoreThreshold:.35,maxResults:5,categoryAllowlist:['person']});
+    const c=document.createElement('canvas');c.width=c.height=320;c.getContext('2d').fillRect(0,0,320,320);o.detect(c);return o};
+  if(ios)detector=await make('CPU');else try{detector=await make('GPU')}catch{detector=await make('CPU')}
+})().catch(e=>{detPromise=null;throw e})}
+
+const mkc=()=>{const c=document.createElement('canvas');c.width=c.height=320;return c};
+const loopC=mkc(),shotC=[mkc(),mkc(),mkc()];
+/* k=1: hela bildhöjden, mindre k: digital zoom runt siktet så att spelare långt bort hittas */
+function grab(c,k){const s=cam.videoHeight*k,x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,320,320);x.drawImage(cam,(cam.videoWidth-s)/2,(cam.videoHeight-s)/2,s,s,0,0,320,320)}
+function boxes(c){if(!detector)return[];const t=now();let r=[];try{r=detector.detect(c).detections.map(d=>{const b=d.boundingBox;return{x:b.originX/320,y:b.originY/320,w:b.width/320,h:b.height/320}})}catch(e){console.warn(e)}detMs=detMs*.8+(now()-t)*.2;return r}
+function zoneOf(b){
+  const pad=b.w>.15?-b.w*.08:.015,dx=.5-(b.x+b.w/2),rel=(.5-b.y)/b.h;
+  if(Math.abs(dx)>b.w/2+pad||rel<0||rel>1)return null;
+  const cut=b.y<.02,tall=b.h/b.w>1.5;
+  if(!cut&&rel<(tall?.17:.28))return Math.abs(dx)<b.w*.27?{z:'huvud',cut}:null;
+  return{z:tall&&!cut&&rel>.6?'ben':'kropp',cut}}
+function test(list){let best=null;for(const b of list){const z=zoneOf(b);if(z&&(!best||best.cut&&!z.cut))best=z}return best}
+let detFlip=0,detTimer;
+function detectLoop(){clearTimeout(detTimer);
+  if(G.phase==='play'&&G.alive&&cam.videoWidth&&!document.hidden&&now()>G.nextShot-120){
+    const ks=G.aim?[.45,.28]:[1,.45];grab(loopC,ks[detFlip++%2]);const on=!!test(boxes(loopC));
+    if(on)G.onTill=now()+260;$('cross').classList.toggle('on',now()<(G.onTill||0))}
+  detTimer=setTimeout(detectLoop,Math.max(70,detMs*1.3))}
+
+/* ---------- 3D: vapen, stråle och föremål ---------- */
+const R=new THREE.WebGLRenderer({canvas:$('gl'),alpha:true,antialias:true,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(devicePixelRatio,1.6));R.autoClear=false;R.toneMapping=THREE.ACESFilmicToneMapping;
+const env=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;
+const gunS=new THREE.Scene(),arS=new THREE.Scene();gunS.environment=arS.environment=env;gunS.environmentIntensity=.55;
+const gunCam=new THREE.PerspectiveCamera(42,1,.05,60),arCam=new THREE.PerspectiveCamera(48,1,.05,60);
+const key=new THREE.DirectionalLight('#fff1d8',2.4);key.position.set(-2,4,3);gunS.add(key);
+const flashL=new THREE.PointLight('#45c8ff',0,6);flashL.position.set(0,.25,-1.6);gunS.add(flashL);
+const M=(color,rough,metal,x={})=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,...x});
+const mDark=M('#23262e',.38,.75),mBody=M('#3a3f4b',.5,.55),mGrip=M('#14151a',.85,.1),mCopper=M('#ff8a4a',.3,.7),mGlove=M('#1d1b20',.72,.12),mSeam=M('#4a3f46',.5,.3),mKnuck=M('#8a8f9b',.28,.9);
+const mGlow=new THREE.MeshBasicMaterial({color:'#45c8ff'});
+const gun=new THREE.Group(),slide=new THREE.Group(),mag=new THREE.Group(),hands=new THREE.Group();gun.add(slide,mag,hands);gunS.add(gun);
+const rb=(p,m,w,h,d,x,y,z,r=.03,rx=0,rz=0)=>{const o=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,3,Math.min(r,w/2.1,h/2.1,d/2.1)),m);o.position.set(x,y,z);o.rotation.set(rx,0,rz);p.add(o);return o};
+const cap=(p,m,r,l,x,y,z,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,l,6,14),m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);p.add(o);return o};
+// mantel
+rb(slide,mDark,.3,.25,1.55,0,.16,-.55,.05);rb(slide,mBody,.2,.06,1.5,0,.3,-.56,.025);
+for(let i=0;i<6;i++)for(const s of[-1,1])rb(slide,mBody,.02,.17,.028,s*.152,.16,-.02+i*-.06,.008);
+for(const s of[-1,1]){rb(slide,mGlow,.015,.03,.75,s*.153,.2,-.85,.006);rb(slide,mDark,.07,.085,.07,s*.075,.36,.12,.015);const d=new THREE.Mesh(new THREE.SphereGeometry(.014,10,8),mGlow);d.position.set(s*.075,.375,.158);slide.add(d)}
+rb(slide,mDark,.045,.09,.07,0,.36,-1.22,.012);{const d=new THREE.Mesh(new THREE.SphereGeometry(.017,10,8),new THREE.MeshBasicMaterial({color:'#ff4f3f'}));d.position.set(0,.385,-1.18);slide.add(d)}
+// skärm baktill som visar skott kvar
+const scr=document.createElement('canvas');scr.width=128;scr.height=96;const scrT=new THREE.CanvasTexture(scr);scrT.colorSpace=THREE.SRGBColorSpace;
+{const s=new THREE.Mesh(new THREE.PlaneGeometry(.2,.15),new THREE.MeshBasicMaterial({map:scrT,toneMapped:false}));s.position.set(0,.165,.227);slide.add(s)}
+function drawScreen(){const x=scr.getContext('2d'),low=G.ammo<=4;x.fillStyle='#071018';x.fillRect(0,0,128,96);x.fillStyle=low?'#ff5b48':'#7fdcff';x.font='800 62px Rubik,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(G.ammo,64,42);x.fillRect(12,80,104*G.ammo/MAG,7);scrT.needsUpdate=true}
+// stomme
+rb(gun,mBody,.26,.14,1.3,0,-.02,-.5,.04);rb(gun,mCopper,.2,.13,.3,0,-.13,-.1,.04);rb(gun,mGrip,.24,.78,.34,0,-.42,.06,.08,.24);
+const muzzle=new THREE.Mesh(new THREE.CylinderGeometry(.085,.1,.2,20),mCopper);muzzle.rotation.x=Math.PI/2;muzzle.position.set(0,.16,-1.4);slide.add(muzzle);
+const tg=new THREE.Mesh(new THREE.TorusGeometry(.12,.022,8,20),mBody);tg.rotation.y=Math.PI/2;tg.position.set(0,-.16,-.33);gun.add(tg);
+// magasin
+rb(mag,mDark,.17,.72,.24,0,-.42,.06,.03,.24);rb(mag,mCopper,.21,.06,.3,0,-.8,.155,.02,.24);
+// handskar: höger hand bakom greppet, vänster stöttar
+function hand(s){const h=new THREE.Group();
+  const palm=new THREE.Mesh(new THREE.SphereGeometry(.25,24,18),mGlove);palm.scale.set(.72,1.12,.95);palm.position.set(s*.17,-.4,.16);palm.rotation.z=s*.18;h.add(palm);
+  cap(h,mGlove,.075,.3,s*.175,-.08,-.12,Math.PI/2-.08,0,s*.1);cap(h,mGlove,.088,.16,s*.2,-.17,.1,Math.PI/2-.75,0,s*.2);
+  for(let i=0;i<4;i++)cap(h,mGlove,.068,.2,s*.15,-.26-i*.125,-.16+i*.02,Math.PI/2,0,s*.1);
+  const pl=new THREE.Mesh(new THREE.SphereGeometry(.12,20,14),mKnuck);pl.scale.set(.42,.75,1);pl.position.set(s*.325,-.33,.13);pl.rotation.z=s*.25;h.add(pl);
+  rb(h,mSeam,.34,.1,.36,s*.27,-.68,.34,.05,.55,s*.35);
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.17,.3,1.7,24),mGlove);arm.position.set(s*.56,-1.32,.86);arm.rotation.set(.68,0,s*.36);h.add(arm);
+  return h}
+hands.add(hand(1));const left=hand(-1);left.position.set(0,-.05,-.05);hands.add(left);
+// mynningsflamma och stråle
+const ft=document.createElement('canvas');ft.width=ft.height=128;{const x=ft.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'#fff');g.addColorStop(.25,'#9fe6ff');g.addColorStop(1,'#0af0');x.fillStyle=g;x.fillRect(0,0,128,128)}
+const glowT=new THREE.CanvasTexture(ft),add={blending:THREE.AdditiveBlending,transparent:true,depthWrite:false};
+const flash=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,...add,opacity:0}));flash.position.set(0,.16,-1.6);flash.scale.setScalar(1.3);gun.add(flash);
+const beam=new THREE.Mesh(new THREE.CylinderGeometry(.02,.05,1,8,1,true).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#8fe2ff',...add,opacity:0}));gunS.add(beam);
+let kick=0,flashA=0,sway={x:0,y:0},lastQ=new THREE.Quaternion(),aimT=0;
+
+// föremål som svävar i rummet
+const KIND={mag:['+1 magasin','Magasin'],sh:['+50 sköld','Sköld'],hp:['+40 hälsa','Hälsa']};
+let items=[],nextItem=0,itemId=0;
+function makeItem(kind){const g=new THREE.Group(),core=new THREE.Group();
+  const col=kind==='hp'?'#ff6a5a':kind==='sh'?'#45c8ff':'#ffc24a';
+  const b=new THREE.Mesh(new THREE.IcosahedronGeometry(.34,2),new THREE.MeshBasicMaterial({color:col,wireframe:true,...add,opacity:.5}));
+  const b2=new THREE.Mesh(new THREE.SphereGeometry(.33,24,16),new THREE.MeshBasicMaterial({color:col,...add,opacity:.13}));
+  if(kind==='mag'){rb(core,mDark,.13,.36,.17,0,0,0,.02);for(let i=0;i<4;i++)rb(core,mCopper,.135,.03,.12,0,-.09+i*.07,0,.01);rb(core,mCopper,.16,.04,.2,0,-.19,0,.01)}
+  else if(kind==='hp'){const m=M('#ff4f3f',.35,.1,{emissive:'#7a0e06'});rb(core,m,.34,.12,.12,0,0,0,.03);rb(core,m,.12,.34,.12,0,0,0,.03)}
+  else{const s=new THREE.Shape();s.moveTo(0,.2);s.lineTo(.17,.13);s.quadraticCurveTo(.17,-.12,0,-.21);s.quadraticCurveTo(-.17,-.12,-.17,.13);s.closePath();
+    core.add(new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.06,bevelSize:.015,bevelThickness:.015,bevelSegments:3}).translate(0,0,-.03),M('#45c8ff',.25,.6,{emissive:'#0b4a66'})))}
+  g.add(b,b2,core);g.userData={b,core};arS.add(g);return g}
+arS.add(new THREE.HemisphereLight('#fff','#775',2));
+const fwd=new THREE.Vector3(),tmp=new THREE.Vector3();
+function spawnItem(){const need=G.mags===0||(G.mags===1&&Math.random()<.5);
+  const kind=need?'mag':['mag','sh','hp'][Math.floor(Math.random()*3)],m=makeItem(kind);
+  arCam.getWorldDirection(fwd);const y0=Math.atan2(fwd.x,-fwd.z),dy=oriented?rnd(.6,2.6)*(Math.random()<.5?-1:1):rnd(-.12,.12),d=3.2;
+  m.position.set(Math.sin(y0+dy)*d,rnd(-.5,.5),-Math.cos(y0+dy)*d);
+  items.push({id:++itemId,kind,m,hold:0,till:now()+20000});toast(KIND[kind][1]+' i rummet – sikta på den')}
+function clearItems(){items.forEach(i=>arS.remove(i.m));items=[]}
+function take(it){if(it.kind==='mag')G.mags++;else if(it.kind==='sh')G.sh=Math.min(50,G.sh+50);else G.hp=Math.min(100,G.hp+40);
+  snd.pick();buzz(40);toast(KIND[it.kind][0]);arS.remove(it.m);items=items.filter(x=>x!==it);send({t:'st',...my()});hud()}
+
+const eul=new THREE.Euler(),q1=new THREE.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2),q0=new THREE.Quaternion(),zz=new THREE.Vector3(0,0,1),rad=THREE.MathUtils.degToRad,qT=new THREE.Quaternion();
+function orientCam(){if(!oriented)return;const sa=rad(screen.orientation?.angle??window.orientation??0);
+  eul.set(rad(ori.b),rad(ori.a),-rad(ori.g),'YXZ');qT.setFromEuler(eul).multiply(q1).multiply(q0.setFromAxisAngle(zz,-sa));arCam.quaternion.slerp(qT,.5)}
+function resize(){const w=innerWidth,h=innerHeight,art=document.querySelector('#home svg');art.setAttribute('viewBox',w>h&&h<=480?`-20 120 ${440*w/h} 440`:'0 0 400 800');R.setSize(w,h,false);gunCam.aspect=arCam.aspect=w/h;gunCam.fov=w<h?52:42;gunCam.updateProjectionMatrix();arCam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+let last=now();
+function frame(){requestAnimationFrame(frame);const t=now(),dt=Math.min(.05,(t-last)/1000);last=t;
+  if($('game').hidden||!$('lobby').hidden)return;
+  tick(t);orientCam();
+  aimT+=((G.aim?1:0)-aimT)*Math.min(1,dt*14);kick*=Math.exp(-dt*13);flashA*=Math.exp(-dt*26);
+  // vapnet släpar efter när mobilen vrids
+  const dq=lastQ.clone().invert().multiply(arCam.quaternion);lastQ.copy(arCam.quaternion);
+  sway.x+=(THREE.MathUtils.clamp(dq.y*5,-.25,.25)-sway.x)*Math.min(1,dt*9);sway.y+=(THREE.MathUtils.clamp(-dq.x*5,-.2,.2)-sway.y)*Math.min(1,dt*9);
+  const port=innerWidth<innerHeight,rl=G.reloadTill>t?1-(G.reloadTill-t)/RELOAD_MS:0,dip=rl?Math.sin(Math.PI*rl):0,L=THREE.MathUtils.lerp;
+  gun.visible=G.alive;
+  gun.position.set(L(port?.2:.42,0,aimT)+sway.x,L(port?-.92:-.72,-.62,aimT)+sway.y+Math.sin(t/900)*.008-dip*.35+kick*.05,L(port?-2.9:-2.35,-2.1,aimT)+kick*.26);
+  gun.rotation.set(L(.1,.07,aimT)+kick*.2-dip*.25,L(port?.07:.13,0,aimT)-sway.x*.5,dip*.45);
+  slide.position.z=kick*.24+(G.ammo===0&&!rl?.22:0);
+  mag.position.y=rl?(rl<.5?-rl*4:-(1-rl)*4):0;mag.visible=!(rl>.4&&rl<.55);left.position.y=-.05-dip*1.1;
+  flash.material.opacity=flashA;flash.material.rotation=t;flashL.intensity=flashA*14;
+  beam.material.opacity=flashA>.12?flashA:0;
+  for(const it of items){const u=it.m.userData;u.b.rotation.y=t/1800;u.b.rotation.x=t/2600;u.core.rotation.y=t/700;it.m.scale.setScalar(1+.05*Math.sin(t/260)+it.hold*.25)}
+  R.clear();const z=1+aimT;if(arCam.zoom!==z){arCam.zoom=z;arCam.updateProjectionMatrix()}
+  R.render(arS,arCam);R.clearDepth();R.render(gunS,gunCam);itemLogic(t,dt)}
+function itemLogic(t,dt){
+  let ring=0,arrow=null;
+  if(G.phase==='play'){
+    if(t>nextItem){nextItem=t+rnd(14000,21000);if(items.length<2)spawnItem()}
+    arCam.getWorldDirection(fwd);
+    for(const it of[...items]){if(t>it.till){arS.remove(it.m);items=items.filter(x=>x!==it);continue}
+      const ang=fwd.angleTo(tmp.copy(it.m.position).normalize());
+      if(G.alive&&ang<.13){it.hold+=dt/.7;if(it.hold>=1){take(it);continue}}else it.hold=Math.max(0,it.hold-dt*2);
+      ring=Math.max(ring,it.hold);
+      const p=it.m.position.clone().project(arCam),behind=tmp.copy(it.m.position).applyMatrix4(arCam.matrixWorldInverse).z>0;
+      if(behind||Math.abs(p.x)>.95||Math.abs(p.y)>.95){let x=tmp.x,y=tmp.y;const l=Math.hypot(x,y)||1;arrow={x:x/l,y:-y/l,k:it.kind}}}}
+  $('ring').style.opacity=ring?1:0;$('ringp').style.strokeDashoffset=226*(1-ring);
+  const a=$('arrow');a.style.opacity=arrow?1:0;
+  if(arrow){const d=a.firstElementChild,rx=innerWidth*.3,ry=innerHeight*.2;d.textContent=(Math.abs(arrow.x)>.35?arrow.x<0?'← ':'→ ':arrow.y<0?'↑ ':'↓ ')+KIND[arrow.k][1];d.style.left=arrow.x*rx+'px';d.style.top=arrow.y*ry+'px'}}
+
+/* ---------- Skjuta ---------- */
+function fire(){const t=now();if(G.phase!=='play'||!G.alive||t<G.nextShot||t<G.reloadTill)return;
+  G.nextShot=t+SHOT_MS;if(!G.ammo){snd.empty();if(G.mags)reload();else toast('Slut på ammo – leta magasin');return}
+  G.ammo--;G.shots++;kick=1;flashA=1;snd.shot();buzz(18);
+  const a=new THREE.Vector3(0,.16,-1.5).applyMatrix4(gun.matrixWorld),b=new THREE.Vector3(0,0,-40);beam.position.copy(a).lerp(b,.5);beam.scale.z=a.distanceTo(b);beam.lookAt(b);
+  drawScreen();hud();
+  // bilden fryses i skottögonblicket och analyseras direkt efter att skottet ritats
+  const ks=[1,.45,.28];ks.forEach((k,i)=>grab(shotC[i],k));
+  requestAnimationFrame(()=>setTimeout(()=>{let h=null;for(const c of shotC){const r=test(boxes(c));if(r&&(!h||h.cut&&!r.cut))h=r;if(h&&!h.cut)break}if(h)landed(h.z)},0));
+  if(!G.ammo&&G.mags)setTimeout(reload,280)}
+function reload(){if(G.phase!=='play'||!G.alive||G.reloadTill>now()||G.ammo===MAG)return;if(!G.mags){toast('Inga magasin kvar');return}
+  G.reloadTill=now()+RELOAD_MS;G.mags--;snd.reload();setTimeout(()=>{if(G.phase==='play'&&G.alive){G.ammo=MAG;drawScreen();hud()}},RELOAD_MS)}
+function landed(zone){if(G.phase!=='play')return;
+  if(G.mode==='solo'){const o=G.opp;if(o.downTill>now())return;const d=DAMAGE[zone];o.hp=Math.max(0,o.hp-d);const dead=!o.hp;if(dead){o.deaths++;o.downTill=now()+2000;setTimeout(()=>{o.hp=100;hud()},2000)}confirm_({took:d,zone,dead});return}
+  if(!send({t:'hit',zone}))toast('Ingen kontakt med motståndaren')}
+let dmgSum=0,dmgT=0;
+function confirm_(m){if(m.safe){toast('Motståndaren är skyddad');return}
+  G.hits++;const t=now();dmgSum=t-dmgT<1300?dmgSum+m.took:m.took;dmgT=t;
+  const d=$('dmg');d.textContent=dmgSum;if(m.zone==='huvud'){const s=document.createElement('small');s.textContent='Huvudträff';d.append(s)}
+  d.getAnimations().forEach(a=>a.cancel());d.animate([{opacity:1,transform:'scale(1.5)'},{opacity:1,transform:'none',offset:.12},{opacity:1,offset:.7},{opacity:0,transform:'translateY(-14px)'}],1300);
+  $('hitm').animate([{opacity:1,transform:'scale(.6)'},{opacity:1,transform:'none',offset:.4},{opacity:0}],280);
+  m.zone==='huvud'?snd.head():snd.hit();buzz([12,30,12]);
+  if(m.dead){toast(`Du slog ut ${G.opp.name}!`);snd.win();dmgSum=0}hud()}
+function gotHit(zone){const t=now();if(G.phase!=='play'||!G.alive)return;if(t<G.safeTill){send({t:'res',safe:1});return}
+  const d=DAMAGE[zone]||0;let left=d;const s=Math.min(G.sh,left);G.sh-=s;left-=s;G.hp=Math.max(0,G.hp-left);const dead=G.hp===0;
+  if(dead){G.deaths++;G.alive=false;G.respawnAt=t+RESPAWN_MS;setAim(false);G.firing=false;snd.ko();buzz([200,80,300])}else{snd.hurt();buzz(130)}
+  $('hurt').animate([{opacity:1},{opacity:hurtLevel()}],{duration:450});send({t:'res',took:d,zone,dead,...my()});hud()}
+const hurtLevel=()=>G.phase==='play'&&G.hp<70?(1-G.hp/70)*.75:0;
+const my=()=>({hp:G.hp,sh:G.sh,deaths:G.deaths});
+function setAim(v){G.aim=v;$('aim').classList.toggle('on',v);cam.style.transform=v?'scale(2)':''}
+
+/* ---------- HUD och matchflöde ---------- */
+function hud(){const o=G.opp||newOpp('Motståndare');$('pts').textContent=`${o.deaths}–${G.deaths}`;$('nme').textContent=G.name;$('nop').textContent=o.name;
+  const[a,b]=$('ohp').children;a.style.width=o.hp+'%';b.style.width=o.sh*2+'%';const[c,d]=$('me').lastElementChild.children;c.style.width=G.hp+'%';d.style.width=G.sh*2+'%';
+  $('hpn').textContent=`Hälsa ${G.hp}`;$('shn').textContent=G.sh?`Sköld ${G.sh}`:'';$('amm').innerHTML=`${G.ammo}<br>+${G.mags} mag`;$('hurt').style.opacity=hurtLevel()}
+const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+let cdTimer,wake;
+function resetMe(){Object.assign(G,{hp:100,sh:0,alive:true,ammo:MAG,mags:START_MAGS,reloadTill:0,safeTill:0});drawScreen()}
+function begin(mins,ms){ // nedräkning, sedan spel
+  clearInterval(cdTimer);clearItems();resetMe();G.deaths=G.shots=G.hits=0;G.mins=mins;Object.assign(G.opp,{hp:100,sh:0,deaths:0,downTill:0});
+  G.phase='count';show('game');hud();$('clock').textContent=mmss(mins*60000);
+  navigator.wakeLock?.request('screen').then(w=>wake=w).catch(()=>{});
+  const at=now()+ms;let lastN=0;const step=()=>{const n=Math.ceil((at-now())/1000);if(n>0){if(n!==lastN){lastN=n;center(n,n>3?'Sprid ut er! Sök skydd.':'Gör er redo');if(n<=3)snd.beep()}}
+    else{clearInterval(cdTimer);snd.beep(1);center(null);G.phase='play';G.endsAt=at+mins*60000;nextItem=now()+rnd(7000,12000);hud()}};
+  step();cdTimer=setInterval(step,100)}
+let lastSec=-1;
+function tick(t){if(G.phase!=='play')return;const leftMs=G.endsAt-t,s=Math.ceil(leftMs/1000);
+  if(s!==lastSec){lastSec=s;$('clock').textContent=mmss(leftMs);if(s<=5&&s>0)snd.beep()}
+  if(G.firing)fire();
+  if(!G.alive){const r=Math.ceil((G.respawnAt-t)/1000);if(r>0)center(r,'Utslagen! Byt plats innan du är tillbaka.');else{resetMe();G.safeTill=t+SAFE_MS;center(null);toast('Tillbaka – skyddad en kort stund');send({t:'st',...my()});hud()}}
+  if(leftMs<=0){if(G.mode==='guest'&&connOk()&&leftMs>-3000)return;if(G.mode==='host')send({t:'end',...my()});finish()}}
+function finish(){if(G.phase==='end')return;G.phase='end';G.firing=false;setAim(false);center(null);clearItems();wake?.release?.().catch(()=>{});
+  const a=G.opp.deaths,b=G.deaths,r=$('result'),[h,n,p]=r.querySelectorAll('h2,.num,p');show('result');r.className='screen'+(a>=b?' win':'');
+  h.textContent=G.mode==='solo'?'Bra övat':a>b?'Du vann!':a<b?`${G.opp.name} vann`:'Oavgjort';n.textContent=G.mode==='solo'?a:`${a}–${b}`;
+  p.textContent=`${G.hits} träffar på ${G.shots} skott`+(G.shots?` (${Math.round(G.hits/G.shots*100)} %)`:'')+(G.mode==='guest'?`. ${G.opp.name} startar nästa duell.`:'.');
+  $('bAgain').hidden=G.mode==='guest';if(a>b)snd.win()}
+
+/* ---------- Nät: direkt mellan mobilerna via WebRTC ---------- */
+let peer,conn,lastRx=0,cid=Math.random().toString(36).slice(2),beat,retry,room;
+const connOk=()=>!!conn?.open&&now()-lastRx<7000;
+const send=m=>{if(!conn?.open)return false;try{conn.send(m);return true}catch{return false}};
+const pid=c=>'soffkrig-nk-'+c.toLowerCase();
+const opts=()=>window.PEER_OPTS||{};
+function hello(){send({t:'hello',name:G.name,cid,ready:G.meReady,phase:G.phase,left:G.endsAt-now(),mins:G.mins,...my()})}
+function bind(c){conn=c;lastRx=now();c.on('data',m=>{lastRx=now();onMsg(m,c)});c.on('close',()=>{if(conn===c)lost()});c.on('error',()=>{if(conn===c)lost()})}
+function onMsg(m,c){if(!m||typeof m!=='object')return;const o=G.opp;
+  const sync=()=>{for(const k of['hp','sh','deaths'])if(Number.isFinite(m[k]))G.opp[k]=m[k]};
+  switch(m.t){
+    case'hello':{const nm=String(m.name||'Motståndare').slice(0,12);
+      if(!o||o.cid!==m.cid)G.opp=newOpp(nm,m.cid);G.opp.name=nm;G.opp.ready=!!m.ready;if(G.phase==='play')sync();
+      if(G.mode==='host')hello();else if(m.phase==='play'){G.endsAt=now()+m.left;if(G.phase==='lost'){G.phase='play';center(null)}}
+      if(G.phase==='play')toast('Kontakt igen');lobby();hud();break}
+    case'full':fail('Rummet är fullt','Det är redan två spelare i det här rummet. Skapa ett eget spel i stället.');break;
+    case'ready':if(o){o.ready=true;lobby()}break;
+    case'start':if(o)begin(Math.min(10,+m.mins||3),5000);break;
+    case'hit':gotHit(m.zone);break;
+    case'res':if(o){sync();if(m.dead)o.hp=0;confirm_(m)}break;
+    case'st':if(o){sync();hud()}break;
+    case'end':if(o){sync();if(G.phase==='play')finish()}break;
+    case'bye':if(G.phase!=='home')fail('Motståndaren lämnade','Skapa ett nytt spel eller gå med i ett annat.');break;
+    case'ping':break}}
+function lost(){conn=null;if(G.phase==='play')toast('Tappade kontakten – kopplar om');if(G.opp&&G.phase==='lobby'){G.opp=null;lobby()}
+  if(G.mode==='guest'){clearTimeout(retry);retry=setTimeout(dial,1500)}}
+let dials=0;
+function dial(){if(G.mode!=='guest'||connOk())return;if(peer.destroyed)return;if(peer.disconnected){peer.reconnect();retry=setTimeout(dial,1500);return}
+  const c=peer.connect(pid(room),{reliable:true,serialization:'json'});let done=false;dials++;
+  c.on('open',()=>{done=true;dials=0;bind(c);hello()});
+  retry=setTimeout(()=>{if(!done){try{c.close()}catch{}if(dials>=4&&G.phase==='lobby')fail('Fick ingen kontakt','Hittade rummet men mobilerna når inte varandra. Kontrollera att båda är på samma wifi och att det inte är ett gästnät.');else dial()}},7000)}
+function startNet(){return new Promise((ok,no)=>{
+  if(!window.Peer)return no(Object.assign(new Error(),{type:'network'}));
+  peer=G.mode==='host'?new Peer(pid(room),opts()):new Peer(opts());
+  const to=setTimeout(()=>no({type:'network'}),15000);
+  peer.on('open',()=>{clearTimeout(to);ok()});
+  peer.on('disconnected',()=>{setTimeout(()=>{if(peer&&!peer.destroyed&&peer.disconnected)try{peer.reconnect()}catch{}},1000)});
+  peer.on('connection',c=>{let first=true;c.on('data',m=>{if(!first)return;first=false;if(m?.t!=='hello')return;
+    if(G.opp&&G.opp.cid!==m.cid&&connOk()){c.send({t:'full'});setTimeout(()=>c.close(),500);return}
+    const old=conn;bind(c);if(old&&old!==c)try{old.close()}catch{}onMsg(m,c)})});
+  peer.on('error',e=>{clearTimeout(to);if(e.type==='unavailable-id'&&G.phase==='setup')no(e);
+    else if(e.type==='peer-unavailable'&&G.phase==='lobby'){if(dials>=2)fail('Hittar inget rum',`Rum ${room} finns inte just nu. Kolla koden och att den andra mobilen har spelet öppet.`)}
+    else if(G.phase==='setup')no(e)});
+  clearInterval(beat);beat=setInterval(()=>{send({t:'ping'});const ok=connOk();$('net').textContent=G.mode==='solo'?'':ok?'':'Ingen kontakt';if(conn&&!ok){const c=conn;lost();try{c.close()}catch{}}},2000)})}
+const newCode=()=>Array.from({length:4},()=>'ABCDEFGHJKLMNPRSTUVXYZ'[Math.floor(Math.random()*22)]).join('');
+
+/* ---------- Start och lobby ---------- */
+function lobby(){if(G.phase!=='lobby')return;const o=G.opp,host=G.mode==='host',solo=G.mode==='solo',st=r=>r?'Redo':'Laddar …';
+  $('l1').textContent=G.name;$('s1').textContent=st(G.meReady);$('l2').textContent=solo?'Vem som helst i bild':o?o.name:'Motståndare';$('s2').textContent=solo?'Mål':o?st(o.ready):host?'Väntar …':'Ansluter …';
+  $('lh').textContent=solo?'Övning':host?(o?'Redo för duell':'Skanna för att gå med'):`Rum ${room}`;
+  $('qrbox').hidden=!host||!!o;$('mins').hidden=G.mode==='guest';$('bStart').hidden=false;
+  $('bStart').disabled=!(G.meReady&&(solo||o?.ready))||G.mode==='guest';$('bStart').textContent=G.mode==='guest'?(o?`${o.name} startar duellen`:'Ansluter …'):solo?'Börja öva':'Starta duellen';
+  document.querySelectorAll('#mins button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===G.mins))}
+function fullscreen(){const e=document.documentElement;if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement)e.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{})}
+async function enter(mode){
+  room=$('code').value.trim().toUpperCase();if(mode==='guest'&&room.length!==4){$('code').focus();$('code').placeholder='Skriv 4 bokstäver';return}
+  G.name=$('name').value.trim()||(mode==='guest'?'Gäst':'Värd');store.set('soffkrig-namn',$('name').value.trim());
+  G.mode=mode;G.phase='setup';G.opp=mode==='solo'?newOpp('Målet'):null;G.meReady=!!detector;dials=0;
+  audioOn();const p=askOrientation(),c=openCamera();document.querySelectorAll('#home button').forEach(b=>b.disabled=true);
+  try{await p;await c;
+    if(mode==='host'){for(let i=0;;i++){room=newCode();try{await startNet();break}catch(e){peer?.destroy();if(e?.type!=='unavailable-id'||i>3)throw e}}
+      const q=qrcode(0,'M');q.addData(location.origin+location.pathname+'?rum='+room);q.make();$('qr').innerHTML=q.createSvgTag({scalable:true,margin:0});$('lcode').textContent=room}
+    else if(mode==='guest')await startNet();
+    G.phase='lobby';show('lobby');lobby();fullscreen();if(mode==='guest')dial();
+  }catch(e){const n=e?.name,ty=e?.type;
+    if(n==='NotAllowedError')fail('Kameran är blockerad','Tillåt kameran för den här sidan i webbläsarens inställningar och ladda om.');
+    else if(n==='Insecure')fail('Kameran kräver https','Öppna spelet från en https-adress, till exempel GitHub Pages, i Chrome eller Safari. Det går inte från en nedladdad fil.');
+    else if(ty)fail('Ingen anslutning','Kunde inte nå anslutningstjänsten. Kontrollera internet och försök igen.');
+    else fail('Kameran startade inte','Stäng andra appar som använder kameran och försök igen.');console.error(e);return}
+  finally{document.querySelectorAll('#home button').forEach(b=>b.disabled=false)}
+  try{await loadDetector();G.meReady=true;send({t:'ready'});lobby()}catch(e){console.error(e);if(G.phase==='lobby')fail('Kunde inte ladda igenkänningen','Spelet behöver internet första gången för att hämta modellen som känner igen personer. Försök igen.')}}
+function stopAll(){send({t:'bye'});clearInterval(beat);clearInterval(cdTimer);clearTimeout(retry);const p=peer;peer=null;conn=null;setTimeout(()=>p?.destroy(),300);
+  stream?.getTracks().forEach(t=>t.stop());stream=null;G.phase='home';G.mode=null;G.opp=null;G.firing=false;setAim(false);clearItems();center(null)}
+function goHome(){stopAll();show('home')}
+$('bHost').onclick=()=>enter('host');$('bJoin').onclick=()=>enter('guest');$('bSolo').onclick=()=>enter('solo');
+$('bBack').onclick=$('bHome').onclick=goHome;
+$('mins').onclick=e=>{const m=+e.target.dataset.m;if(m){G.mins=m;lobby()}};
+const go=()=>{fullscreen();if(G.mode==='solo')begin(G.mins,3000);else if(send({t:'start',mins:G.mins}))begin(G.mins,5000)};
+$('bStart').onclick=go;$('bAgain').onclick=()=>{if(G.mode!=='solo'&&!connOk()){fail('Tappade kontakten','Skapa ett nytt spel och låt motståndaren skanna igen.');return}go()};
+let quitT=0;$('quit').onclick=()=>{if(now()-quitT<2500)goHome();else{quitT=now();toast('Tryck en gång till för att avsluta')}};
+const hold=(id,dn,up)=>{const e=$(id);e.addEventListener('pointerdown',v=>{v.preventDefault();try{e.setPointerCapture(v.pointerId)}catch{}dn()});for(const n of['pointerup','pointercancel'])e.addEventListener(n,()=>up?.())};
+hold('fire',()=>{G.firing=true;fire()},()=>G.firing=false);hold('aim',()=>setAim(!G.aim&&G.alive));hold('rel',reload);
+addEventListener('contextmenu',e=>e.preventDefault());$('game').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stream){cam.play().catch(()=>{});ac?.resume();if(G.phase==='play')navigator.wakeLock?.request('screen').then(w=>wake=w).catch(()=>{})}});
+addEventListener('pagehide',()=>send({t:'bye'}));
+
+$('name').value=store.get('soffkrig-namn')||'';
+const inv=new URLSearchParams(location.search).get('rum');if(inv){$('code').value=inv.slice(0,4).toUpperCase();$('bJoin').classList.add('main');$('bHost').classList.remove('main')}
+document.fonts?.ready.then(drawScreen);drawScreen();show('home');detectLoop();requestAnimationFrame(frame);
+if(window.TESTHOOK)window.TESTHOOK({G,ori,items:()=>items,spawnItem,arCam,gotHit,zoneOf,dropConn:()=>conn?.close()});
+</script>
+</body>
+</html>
