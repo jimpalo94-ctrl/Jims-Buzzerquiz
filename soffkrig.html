@@ -849,14 +849,15 @@ function touch(c){if(!gNew[c])gNew[c]=now();dirty.add(c);const i=c%CN,j=(c-i)/CN
 function clearMap(){for(const a of[gF,gO,gT,gS,gNew])a.fill(0);dirty.clear();Object.assign(box,{a:CO,b:CO,c:CO,d:CO})}
 /* En uppmätt punkt: allt mellan kameran och punkten är fritt, punkten själv är golv eller hinder */
 function addPoint(p,far){const dx=p.x-me.x,dz=p.z-me.z,L=Math.hypot(dx,dz),n=Math.max(1,Math.floor(L/CS));
-  for(let k=0;k<n-1;k++){const f=k/n,c=cellOf(me.x+dx*f,me.z+dz*f),h=me.y+(p.y-me.y)*f;if(c<0)return;if(h<2.1&&h>.05){if(gS[c]<250)gS[c]++;if(gO[c]&&h>.2&&h*10<gT[c]-1){gO[c]--;dirty.add(c)}if(!gNew[c])touch(c)}}
+  for(let k=0;k<n-1;k++){const f=k/n,c=cellOf(me.x+dx*f,me.z+dz*f),h=me.y+(p.y-me.y)*f;if(c<0)return;if(h<2.1&&h>.05){if(gS[c]<250)gS[c]++;/* ett hinder suddas bara om strålen når klart längre än mätfelet */if(gO[c]&&h>.2&&h*10<gT[c]-1&&L*(1-f)>.35+L*f*.13){gO[c]--;dirty.add(c)}if(!gNew[c])touch(c)}}
   if(far)return;const c=cellOf(p.x,p.z);if(c<0)return;
   if(p.y>-.18&&p.y<.13){if(gF[c]<250)gF[c]++;touch(c)}
-  else if(p.y>.25&&p.y<2.1){const o=G.opp?.p;if(o&&G.mode!=='solo'&&Math.hypot(p.x-o[0],p.z-o[1])<.5)return;gO[c]=Math.min(30,gO[c]+2);gT[c]=Math.max(gT[c],Math.round(p.y*10));touch(c)}}
+  else if(p.y>.25&&p.y<2.1){const o=G.opp?.p;if(o&&G.mode!=='solo'&&Math.hypot(p.x-o[0],p.z-o[1])<.5)return;if(L>3.6&&gO[c]<4){if(gO[c]<3)gO[c]++}else{gO[c]=Math.min(30,gO[c]+(L>3.6?1:2));gT[c]=Math.max(gT[c],Math.round(p.y*10))}touch(c)}}
 /* Där någon har gått finns det bevisligen golv */
 function trod(x,z){for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const c=cellOf(x+a*CS,z+b*CS);if(c>=0){gF[c]=Math.max(gF[c],3);gO[c]=0;gS[c]=Math.max(gS[c],3);touch(c)}}}
 /* Fri sikt? Väggar stoppar, och det gör också okänd mark, så inget syns genom delar av hemmet som inte är kartlagda */
 function los(ax,az,bx,bz){const L=Math.hypot(bx-ax,bz-az),n=Math.ceil(L/.09);let u=0;for(let k=1;k<n;k++){const f=k/n;if(f*L<.25||(1-f)*L<.2)continue;const c=cellOf(ax+(bx-ax)*f,az+(bz-az)*f);if(c<0||wall(c))return false;if(!known(c)&&++u>4)return false}return true}
+function walled(ax,az,bx,bz){const L=Math.hypot(bx-ax,bz-az)||1,X=-(bz-az)/L*.24,Z=(bx-ax)/L*.24;let n3=0;for(const s of[0,1,-1]){let hit=0;const n=Math.ceil(L/.07);for(let k=1;k<n;k++){const f=k/n;if(f*L<.25||(1-f)*L<.3)continue;const c=cellOf(ax+(bx+X*s-ax)*f,az+(bz+Z*s-az)*f);if(c>=0&&wall(c)&&gO[c]>=6)hit=1}if(!hit&&!s)return false;n3+=hit}return n3>=2}
 const fieldQ=new Int32Array(CN*CN);
 function field(x,z,max=9999){const F=new Int16Array(CN*CN).fill(-1);let s=cellOf(x,z),h=0,t=0;if(s<0)return F;if(!walk(s)){let b=-1,bd=9;for(let a=-5;a<=5;a++)for(let q=-5;q<=5;q++){const c=s+a+q*CN;if(c>0&&c<CN*CN&&walk(c)&&Math.hypot(a,q)<bd){bd=Math.hypot(a,q);b=c}}if(b<0)return F;s=b}
   F[s]=0;fieldQ[t++]=s;while(h<t){const c=fieldQ[h++];if(F[c]>=max)continue;for(const d of N4){const e=c+d;if(F[e]<0&&walk(e)){F[e]=F[c]+1;fieldQ[t++]=e}}}F.n=t;F.last=fieldQ[t-1];F.list=fieldQ.slice(0,t);return F}
@@ -899,11 +900,14 @@ function xrFrame(f){if(XR.sim){XR.sim.frame();return}if(!f)return;const ref=R.xr
     if(d){const P=XR.proj.elements;for(let i=0;i<26;i++)for(let j=0;j<20;j++){const u=(i+.5)/26,v=(j+.5)/20;let m=0;try{m=d.getDepthInMeters(u,v)}catch{}if(!(m>.25&&m<7))continue;toMap(v3.set((u*2-1+P[8])*m/P[0],(1-v*2+P[9])*m/P[5],-m).applyMatrix4(XR.pose).applyMatrix4(XR.inv))}}
     else for(const s of XR.rays){const p=f.getHitTestResults(s)[0]?.getPose(ref);if(p)toMap(v3.set(p.transform.position.x,p.transform.position.y,p.transform.position.z).applyMatrix4(XR.inv))}}}
 /* Riktiga väggar och möbler skymmer bottarna: kamerans djupbild skrivs in i 3D-scenens djup */
-const occM=new THREE.ShaderMaterial({colorWrite:false,depthTest:true,depthFunc:THREE.AlwaysDepth,depthWrite:true,uniforms:{D:{value:null},T:{value:new THREE.Matrix4()},k:{value:.001},fl:{value:0},P:{value:new THREE.Matrix4()}},
+const occM=new THREE.ShaderMaterial({colorWrite:false,depthTest:true,depthFunc:THREE.AlwaysDepth,depthWrite:true,uniforms:{D:{value:null},T:{value:new THREE.Matrix4()},P:{value:new THREE.Matrix4()}},
   vertexShader:'varying vec2 q;void main(){q=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:'uniform sampler2D D;uniform mat4 T,P;uniform float k,fl;varying vec2 q;void main(){vec2 u=(T*vec4(q.x*.5+.5,.5-q.y*.5,0.,1.)).xy;vec4 s=texture2D(D,u);float m=(fl>.5?s.r:(s.r+s.g*256.)*255.)*k;if(m<=.05){gl_FragDepth=1.;}else{m+=.12+m*.03;gl_FragDepth=clamp(((P[2][2]*-m+P[3][2])/m)*.5+.5,0.,1.);}gl_FragColor=vec4(0.);}'});
+  fragmentShader:'uniform sampler2D D;uniform mat4 T,P;varying vec2 q;void main(){vec2 u=(T*vec4(q.x*.5+.5,.5-q.y*.5,0.,1.)).xy;vec4 s=texture2D(D,u);float m=s.r;if(m<=.05){gl_FragDepth=1.;}else{m=m>4.5?90.:m+.12+m*m*.035;gl_FragDepth=clamp(((P[2][2]*-m+P[3][2])/m)*.5+.5,0.,1.);}gl_FragColor=vec4(0.);}'});
 const occ=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3)),occM);occ.frustumCulled=false;occ.renderOrder=-100;occ.visible=false;occ.onBeforeRender=(_,__,c)=>occM.uniforms.P.value.copy(c.projectionMatrix);arS.add(occ);
-function occDepth(d){const U=occM.uniforms,fl=XR.fl;let t=U.D.value;const arr=fl?new Float32Array(d.data):new Uint8Array(d.data);if(!t||t.image.width!==d.width||t.image.height!==d.height){t?.dispose();t=U.D.value=new THREE.DataTexture(arr,d.width,d.height,fl?THREE.RedFormat:THREE.RGFormat,fl?THREE.FloatType:THREE.UnsignedByteType);t.minFilter=t.magFilter=THREE.NearestFilter;t.unpackAlignment=1}t.image.data=arr;t.needsUpdate=true;U.T.value.fromArray(d.normDepthBufferFromNormView.matrix);U.k.value=d.rawValueToMeters;U.fl.value=fl?1:0}
+let occF=null,occT=0;
+function occDepth(d){const U=occM.uniforms,fl=XR.fl;let t=U.D.value;const raw=fl?new Float32Array(d.data):new Uint16Array(d.data),k=d.rawValueToMeters;
+  // mätbruset gör enstaka punkter för nära. Närmare värden släpps därför in långsamt, längre bort direkt
+  if(!occF||occF.length!==raw.length)occF=new Float32Array(raw.length).fill(9);const q=1-Math.exp(-Math.min(.2,(now()-occT)/1000)*9);occT=now();for(let i=0;i<raw.length;i++){const m=raw[i]*k||9,o=occF[i];occF[i]=m>=o?m:o+(m-o)*q}const arr=occF;if(!t||t.image.width!==d.width||t.image.height!==d.height){t?.dispose();t=U.D.value=new THREE.DataTexture(arr,d.width,d.height,THREE.RedFormat,THREE.FloatType);t.minFilter=t.magFilter=THREE.NearestFilter;t.unpackAlignment=1}t.image.data=arr;t.needsUpdate=true;U.T.value.fromArray(d.normDepthBufferFromNormView.matrix);}
 
 /* ---------- Synka mobilerna och kartlägga ---------- */
 function frameFrom(a,b){const th=Math.atan2(-(b.z-a.z),b.x-a.x);m4.makeRotationY(th);m4.setPosition(a.x,(a.y+b.y)/2,a.z);XR.W.matrix.copy(m4);XR.W.matrixWorldNeedsUpdate=true;XR.inv.copy(m4).invert();XR.synced=true;XR.W.visible=true;me.t=0;if(G.phase==='prep')clearMap();readPose();send({t:'syn',v:true})}
@@ -937,7 +941,7 @@ function botTick(t,dt){const D=DIFF[G.diff],T=team().filter(p=>p.up),live=K.bots
   if(t>K.next){K.next=t+1500;explore();const armed=K.m.st==='armed',cap=armed?4:3;
     if(expl.area>K.area+3){K.area=expl.area;if(live.length<cap&&Math.random()<.75)addBot()} // nytt rum: där kan det stå en bot
     else if(armed&&live.length<cap){K.spawned=Math.min(K.spawned,D.max-1);addBot()}}
-  for(const b of live){const c=cellOf(b.x,b.z);if(known(c)&&!walk(c)){let q=-1,qd=1e9;for(let a=-9;a<=9;a++)for(let e=-9;e<=9;e++){const g=c+a+e*CN;if(g>0&&g<CN*CN&&walk(g)&&a*a+e*e<qd){qd=a*a+e*e;q=g}}if(q>=0){b.x+=(cx(q)-b.x)*Math.min(1,dt*4);b.z+=(cz(q)-b.z)*Math.min(1,dt*4)}}
+  for(const b of live){const c=cellOf(b.x,b.z);b.bad=known(c)&&!walk(c)?(b.bad||0)+dt:0;if(b.bad>1.5){let q=-1,qd=1e9;for(let a=-9;a<=9;a++)for(let e=-9;e<=9;e++){const g=c+a+e*CN;if(g>0&&g<CN*CN&&walk(g)&&a*a+e*e<qd){qd=a*a+e*e;q=g}}if(q>=0){b.x+=(cx(q)-b.x)*Math.min(1,dt*4);b.z+=(cz(q)-b.z)*Math.min(1,dt*4)}}
     let tg=null,td=8.5;for(const p of T){const d=Math.hypot(p.x-b.x,p.z-b.z);if(d<td&&los(b.x,b.z,p.x,p.z)){td=d;tg=p}}
     b.see=tg?Math.min(D.react+1,b.see+dt*1000*(inCone({x:b.x,z:b.z,dx:Math.sin(b.yaw),dz:Math.cos(b.yaw)},tg.x,tg.z)?1:.6)):Math.max(0,b.see-dt*600);b.mv=0;
     const face=(x,z)=>{const w=Math.atan2(x-b.x,z-b.z);b.yaw+=Math.atan2(Math.sin(w-b.yaw),Math.cos(w-b.yaw))*Math.min(1,dt*7)};if(tg&&b.st!=='run')face(tg.x,tg.z);
@@ -973,7 +977,7 @@ function hurtMe(d,v){if(!G.alive||G.phase!=='play')return;const a=Math.min(G.sh,
 function revived(){if(G.alive||G.dead)return;G.alive=true;G.hp=50;G.downPos=null;G.safeTill=now()+1500;center(null);snd.win();toast('Du är tillbaka!');sendState();hud()}
 function aimBot(){if(!K||!XR.synced)return null;const e=XR.pose.elements;rayc.ray.origin.set(e[12],e[13],e[14]);rayc.ray.direction.set(-e[8],-e[9],-e[10]).normalize();let best=null;
   for(const v of K.views.values()){if(!v.alive||!v.g.visible)continue;v.g.updateWorldMatrix(true,true);const h=rayc.intersectObjects(v.prox,false)[0];if(h&&(!best||h.distance<best.dist))best={v,z:h.object.userData.z,dist:h.distance}}
-  if(K.host?.visible&&K.m.st!=='boom'){const h=rayc.intersectObjects(K.hostP,false)[0];if(h&&(!best||h.distance<best.dist))best={hostage:true,dist:h.distance}}return best&&XR.cd>.3&&best.dist>XR.cd+.6?null:best} // en riktig möbel i vägen stoppar skottet
+  if(K.host?.visible&&K.m.st!=='boom'){const h=rayc.intersectObjects(K.hostP,false)[0];if(h&&(!best||h.distance<best.dist))best={hostage:true,dist:h.distance}}return best&&XR.cd>.3&&XR.cd<4.5&&best.dist>XR.cd+.45+XR.cd*XR.cd*.05?null:best} // en riktig möbel i vägen stoppar skottet
 function coopShot(w){const h=aimBot();if(!h)return;if(h.hostage){G.cash=Math.max(0,G.cash-300);toast('Akta gisslan! −300 kr');snd.hurt();return}
   const size=1.75/(h.dist*.73),f=+(w==='hagel'?Math.min(1,Math.max(.15,(size-.2)/.6)):w==='prick'&&!G.aim?.35:1).toFixed(2),m={t:'bh',id:cid+'-'+(++shotN),r:G.round,b:h.v.id,zone:h.z,w,f};puff(h.v);
   if(boss()){const q=hurtBot(m,'h');if(q)confirm_(q,{name:'en bot'})}else sure(m)}
@@ -1040,8 +1044,10 @@ function drawBots(t,dt){for(const b of K.bots){let v=K.views.get(b.id);if(!v){if
     if(v.alive&&!b.alive){v.alive=false;v.deadAt=t;const k=Math.random()<.65?'mag':'hp',g=makeItem(k);g.scale.setScalar(.5);g.position.set(b.x,.35,b.z);XR.W.add(g);K.drops.push({g,k,x:b.x,z:b.z})}
     const q=Math.min(1,dt*12);v.x+=(b.x-v.x)*q;v.z+=(b.z-v.z)*q;v.yaw+=Math.atan2(Math.sin(b.yaw-v.yaw),Math.cos(b.yaw-v.yaw))*q;v.ph+=dt*b.mv*6;v.fall=Math.min(1,v.fall+(v.alive?0:dt*2.6));v.duck+=((b.st==='hide'&&v.alive?1:0)-v.duck)*Math.min(1,dt*6);
     pose(v,b.mv>0?1:0,dt);v.g.rotation.x=0;v.g.rotation.set(-v.fall*v.fall*1.5,v.yaw,v.fall*.2*v.dir,'YXZ');v.g.position.set(v.x,v.fall*.08,v.z);v.fl*=Math.exp(-dt*22);v.f.material.opacity=v.fl;
-    const vis=los(me.x,me.z,v.x,v.z);v.hid=vis?0:(v.hid||0)+dt;v.g.visible=v.hid<.25&&!(v.deadAt&&t-v.deadAt>7000)}
-  const m=K.m;if(K.host){const h=K.host,go=m.st==='follow';K.hx??=m.hx;K.hz??=m.hz;K.hx+=(m.hx-K.hx)*Math.min(1,dt*8);K.hz+=(m.hz-K.hz)*Math.min(1,dt*8);K.hd=(K.hd??1)+((go?0:1)-(K.hd??1))*Math.min(1,dt*3);K.hp=(K.hp||0)+dt*(m.mv?7:0);K.rope.visible=!go;h.position.set(K.hx,0,K.hz);h.rotation.y=go?m.yaw||0:Math.atan2(-K.hx,-K.hz);pose({up:h.getObjectByName('up'),pr:h.getObjectByName('pr'),L:[h.getObjectByName('leg0'),h.getObjectByName('leg1')],duck:K.hd*1.15,ph:K.hp},m.mv&&go?1:0);h.visible=los(me.x,me.z,K.hx,K.hz)||Math.hypot(me.x-K.hx,me.z-K.hz)<1.5}
+    // har du sett en bot försvinner den först när en säker vägg har skymt den en stund. En osedd bot kräver fri sikt
+    if(!v.met){if(los(me.x,me.z,v.x,v.z)){v.met=true;v.hid=0}}else{v.hid=walled(me.x,me.z,v.x,v.z)?(v.hid||0)+dt:Math.max(0,(v.hid||0)-dt*2);if(v.hid>.35){v.met=false;v.hid=0}}
+    v.g.visible=!!v.met&&!(v.deadAt&&t-v.deadAt>7000)}
+  const m=K.m;if(K.host){const h=K.host,go=m.st==='follow';K.hx??=m.hx;K.hz??=m.hz;K.hx+=(m.hx-K.hx)*Math.min(1,dt*8);K.hz+=(m.hz-K.hz)*Math.min(1,dt*8);K.hd=(K.hd??1)+((go?0:1)-(K.hd??1))*Math.min(1,dt*3);K.hp=(K.hp||0)+dt*(m.mv?7:0);K.rope.visible=!go;h.position.set(K.hx,0,K.hz);h.rotation.y=go?m.yaw||0:Math.atan2(-K.hx,-K.hz);pose({up:h.getObjectByName('up'),pr:h.getObjectByName('pr'),L:[h.getObjectByName('leg0'),h.getObjectByName('leg1')],duck:K.hd*1.15,ph:K.hp},m.mv&&go?1:0);if(!K.hm)K.hm=los(me.x,me.z,K.hx,K.hz)||Math.hypot(me.x-K.hx,me.z-K.hz)<1.5;else{K.hh=walled(me.x,me.z,K.hx,K.hz)?(K.hh||0)+dt:0;if(K.hh>.35)K.hm=false}h.visible=!!K.hm}
   if(K.bomb)K.bomb.visible=m.st==='armed';
   for(const f of[...K.fx]){f.a-=dt/f.d;f.o.material.opacity=Math.max(0,f.a)*f.k;if(f.g)f.o.scale.multiplyScalar(1+dt*f.g);if(f.a<=0){XR.W.remove(f.o);K.fx=K.fx.filter(q=>q!==f)}}}
 function pose(v,w){const s=Math.sin(v.ph)*.55*w;v.up.position.y=-v.duck*.42+Math.abs(Math.cos(v.ph))*.025*w;v.up.rotation.x=v.duck*.12;v.pr.position.y=-v.duck*.3;v.L.forEach((l,i)=>{l.position.y=.92-v.duck*.42;l.scale.y=1-v.duck*.45;l.rotation.x=(i?s:-s)})}
