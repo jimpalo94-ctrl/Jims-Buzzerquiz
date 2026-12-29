@@ -478,6 +478,9 @@ body:has(.tvmap) .strip, body:has(.shiprow) .strip{display:none}
 .bhopp{position:absolute; right:18px; bottom:calc(56px + env(safe-area-inset-bottom)); width:132px; height:132px; border-radius:50%; border:5px solid #fff; background:#7A52C8; color:#fff; font:inherit; font-weight:800; font-size:1.35rem; touch-action:none; box-shadow:0 7px 0 rgba(52,30,104,.8)} .bhopp.on{transform:translateY(5px); box-shadow:0 2px 0 rgba(52,30,104,.8)}
 .bhud{position:absolute; left:12px; right:12px; top:calc(12px + env(safe-area-inset-top)); display:flex; align-items:center; gap:10px; padding:8px 14px; border-radius:14px; background:rgba(36,27,58,.78); color:#fff; font-weight:800; z-index:2} .bbar{flex:1; height:10px; border-radius:9px; background:rgba(255,255,255,.28); overflow:hidden} .bbar i{display:block; height:100%; width:0; background:#FFD25E}
 .bstor{position:absolute; left:14px; right:14px; top:17%; text-align:center; color:#fff; pointer-events:none; z-index:2} .bstor b{display:block; font-size:3.6rem; line-height:1.05; text-shadow:0 3px 14px rgba(20,40,80,.75)} .bstor small{display:inline-block; font-size:1.05rem; font-weight:700; background:rgba(36,27,58,.72); border-radius:10px; padding:4px 12px; margin-top:6px} .bstor small:empty{display:none} .bstor.dampa b{font-size:2.5rem} .bpad.klar .joy, .bpad.klar .bhopp{display:none}
+
+/* flytmätaren */
+.flyt{position:fixed; right:18px; top:18px; z-index:60; width:max-content; max-width:min(560px, 46vw); background:rgba(12,18,26,.92); color:#fff; border-radius:16px; padding:14px 18px; font-size:clamp(14px, 1.9vmin, 26px); font-weight:600; display:grid; gap:.35em} .flyt strong{font-size:1.25em} .flyt p{margin:.1em 0; font-weight:500; opacity:.86; line-height:1.3} .frad{display:flex; justify-content:space-between; gap:1.6em} .frad .bra{color:#7be39a} .frad .ok{color:#ffd35c} .frad .dal{color:#ff8e80}
 </style>
 </head>
 <body>
@@ -6886,7 +6889,7 @@ function avDraw(c, id, x, yBottom, hh){ const cv = avCanvas(id, hh > 150 ? 2 : 1
 function avEl(id, cls){ return h("img", { class: "av " + (cls || ""), src: avURL(id), alt: "", draggable: "false" }); }
 function avName(id){ const a = avParse(id); return AV_FITS[a.o] + ", " + a.F.namn; }
 
-const APP_VERSION = "Harry Potter-quizet, version 5";
+const APP_VERSION = "Harry Potter-quizet, version 6";
 
 let FIGUR_URL = "";
 const figurURL = () => FIGUR_URL || (FIGUR_URL = avCanvas("o2c2f11", 3).toDataURL());
@@ -6953,6 +6956,48 @@ function hallVaken(){
   try { if (navigator.locks) navigator.locks.request("hp-" + rid(), () => new Promise(() => {})).catch(() => {}); } catch(_){}
 }
 const KVAR = 45000, KVAR_VILAR = 15 * 60000; // så länge behåller TV:n platsen för en mobil som inte hörs
+/* ================= Snabbspåret ================= */
+// Rörelser och lägen går i en egen kanal utan kö: tappas ett paket på wifi:t väntar ingenting på det, nästa läge är redan på väg.
+// Svar, poäng och annat viktigt går kvar i den säkra kanalen.
+const SNABB_ID = 77, SNABB_ALLTID = new Set(["kart", "war", "jump", "stol", "fisk", "hopp", "bp"]);
+const snabbt = (t, d) => !!d && (SNABB_ALLTID.has(t) || (t === "bana" && !d.st) || (t === "bro" && d.s != null && !d.st) || (t === "fort" && d.a === "mv") || (t === "tap" && d.f == null));
+function snabbspar(conn, ta){
+  const o = { ok: false, rtt: null, hopp: 0 }, inn = {}, ut = {}; let dc = null, nr = Date.now() % 1e6, forsok = 0; const ra = m => { try { if (dc && dc.readyState === "open" && dc.bufferedAmount < 6000){ dc.send(JSON.stringify(m)); return true; } } catch(_){} return false; };
+  const hej = () => { if (o.ok || forsok++ > 12 || !dc || dc.readyState === "closed") return; ra(["!"]); setTimeout(hej, 700); };
+  try {
+    const pc = conn && conn.peerConnection; if (pc && pc.createDataChannel){
+      dc = pc.createDataChannel("snabb", { negotiated: true, id: SNABB_ID, ordered: false, maxRetransmits: 0 }); dc.onopen = hej; if (dc.readyState === "open") hej();
+      dc.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch(_){ return; } if (!Array.isArray(m)) return; const t = m[0];
+        if (t === "!"){ o.ok = true; ra(["!!"]); } else if (t === "!!") o.ok = true; else if (t === "p") ra(["q", m[1]]); else if (t === "q"){ const r = performance.now() - m[1]; if (r >= 0 && r < 5000){ o.hopp = o.rtt == null ? 0 : o.hopp * .8 + Math.abs(r - o.rtt) * .2; o.rtt = o.rtt == null ? r : o.rtt * .7 + r * .3; } }
+        else if (typeof t === "string" && !(m[1] <= (inn[t] || 0))){ inn[t] = m[1]; ta(t, m[2]); } };
+      dc.onclose = () => { o.ok = false; };
+    }
+  } catch(_){ dc = null; }
+  // sista läget skickas en gång till om inget nyare har hunnit gå iväg, så att ett släpp på spaken aldrig försvinner
+  o.skicka = (t, d) => { if (!o.ok) return false; const m = [t, ++nr, d]; if (!ra(m)) return !!(dc && dc.readyState === "open"); ut[t] = nr; const n = nr; setTimeout(() => { if (ut[t] === n) ra(m); }, 28); return true; };
+  o.ping = () => { if (o.ok) ra(["p", performance.now()]); };
+  return o;
+}
+/* ================= Flytmätaren på TV:n ================= */
+const grafikkort = (() => { let n = null; return () => { if (n != null) return n; n = ""; try { const c = document.createElement("canvas"), g = c.getContext("webgl2", { powerPreference: "high-performance" }) || c.getContext("webgl"), x = g && g.getExtension("WEBGL_debug_renderer_info"); n = !g ? "saknas" : String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); const l = g && g.getExtension("WEBGL_lose_context"); if (l) l.loseContext(); } catch(_){} return n; }; })();
+const kortNamn = n => (/ANGLE \([^,]*, *([^,]*)/.exec(n) || [0, n])[1].replace(/\(0x[0-9a-f]+\)/i, "").replace(/ Direct3D.*| vs_.*| OpenGL.*/i, "").trim() || "okänt";
+const utanKort = () => /swiftshader|basic render|llvmpipe|software|saknas/i.test(grafikkort());
+const FLYT = { el: null, iv: 0, raf: 0, n: 0, fps: 0, t: 0, vag: {} };
+function flytVaxla(){
+  if (FLYT.el){ FLYT.el.remove(); FLYT.el = null; clearInterval(FLYT.iv); cancelAnimationFrame(FLYT.raf); tvRender(true); return; }
+  FLYT.el = h("div", { class: "flyt", role: "status" }); document.body.append(FLYT.el); FLYT.n = 0; FLYT.t = performance.now(); const r = () => { FLYT.n++; FLYT.raf = requestAnimationFrame(r); }; r(); FLYT.iv = setInterval(flytRita, 1000); flytRita(); tvRender(true);
+}
+async function flytVag(id, conn){
+  try { const S = await conn.peerConnection.getStats(); let par = null; S.forEach(s => { if (s.type === "transport" && s.selectedCandidatePairId) par = S.get(s.selectedCandidatePairId); }); if (!par) S.forEach(s => { if (s.type === "candidate-pair" && (s.selected || s.nominated && s.state === "succeeded")) par = s; }); if (!par) return; const a = S.get(par.localCandidateId), b = S.get(par.remoteCandidateId), typ = [a && a.candidateType, b && b.candidateType]; FLYT.vag[id] = { v: typ.includes("relay") ? "via server på internet" : typ.includes("srflx") ? "via routern" : "direkt på wifi", rtt: par.currentRoundTripTime != null ? par.currentRoundTripTime * 1000 : null }; } catch(_){}
+}
+function flytRita(){
+  if (!FLYT.el) return; const n = performance.now(), sek = (n - FLYT.t) / 1000; if (sek > .4){ FLYT.fps = Math.round(FLYT.n / sek); FLYT.n = 0; FLYT.t = n; }
+  const d3 = typeof D3 !== "undefined" && D3.on, fps = d3 && D3.live && D3.fps ? D3.fps : FLYT.fps, k = grafikkort(), rad = (a, b, c) => h("div", { class: "frad" }, h("span", null, a), h("b", { class: c }, b)), L = [h("strong", null, "Flyt"), rad("Bilder per sekund", String(fps), fps >= 50 ? "bra" : fps >= 30 ? "ok" : "dal"), rad("Grafikkort", utanKort() ? "Används inte!" : kortNamn(k), utanKort() ? "dal" : /intel|uhd|iris/i.test(k) ? "ok" : "bra")];
+  if (utanKort()) L.push(h("p", null, "Slå på grafikacceleration i webbläsarens inställningar, under System, och starta om webbläsaren.")); else if (/intel|uhd|iris|radeon\(tm\) graphics/i.test(k)) L.push(h("p", null, "Det här är det inbyggda grafikkortet. Har datorn ett kraftigare: välj Hög prestanda för webbläsaren i Windows grafikinställningar."));
+  const C = room && room.lankar ? room.lankar() : []; for (const c of C){ flytVag(c.id, c.conn); const v = FLYT.vag[c.id] || {}, r = c.snabb && c.snabb.rtt != null ? c.snabb.rtt : v.rtt; if (c.namn) L.push(rad(c.namn, `${r == null ? "–" : Math.round(r) + " ms"}${v.v ? ", " + v.v : ""}${c.snabb && c.snabb.ok ? "" : ", utan snabbspår"}`, r == null ? "" : r < 40 ? "bra" : r < 110 ? "ok" : "dal")); }
+  if (C.some(c => (FLYT.vag[c.id] || {}).v === "via server på internet")) L.push(h("p", null, "En mobil går via internet. Koppla den till samma wifi som datorn, inte ett gästnät.")); if (!C.length) L.push(h("p", null, "Inga mobiler är anslutna än."));
+  FLYT.el.replaceChildren(...L);
+}
 function hostTransport(onCode){
   const handlers = {}, peerFns = [], connFns = [], conns = new Map();
   let peer = null, code = null, connected = false, tries = 0, nere = 0, puls = 0, startar = false;
@@ -6980,7 +7025,7 @@ function hostTransport(onCode){
     p.on("disconnected", () => { if (p === peer && !nere) nere = Date.now(); });
     p.on("connection", conn => {
       conn.on("open", () => {
-        const old = conns.get(conn.peer); conns.set(conn.peer, { conn, presence: old ? old.presence : {}, seen: Date.now(), vilar: false });
+        const old = conns.get(conn.peer); conns.set(conn.peer, { conn, presence: old ? old.presence : {}, seen: Date.now(), vilar: false, snabb: snabbspar(conn, (topic, d) => { const c = conns.get(conn.peer); if (!c || c.conn !== conn) return; c.seen = Date.now(); (handlers[topic] || []).forEach(f => f({ peer: conn.peer, data: d, isMe: false, sameTab: false, by: null })); }) });
         if (old && old.conn !== conn) stang(old.conn); if (!old) firePeers();
       });
       conn.on("data", m => {
@@ -7003,7 +7048,7 @@ function hostTransport(onCode){
   start(saved && saved.code && Date.now() - saved.at < 8 * 3600e3 ? cleanCode(saved.code) : null);
   KLOCKA((now, glapp) => {
     if (glapp > 2000) for (const c of conns.values()) c.seen += glapp; // TV:n själv var upptagen, det är inte mobilernas fel
-    if (now - puls < 1000) return; puls = now;
+    if (now - puls < 1000) return; puls = now; for (const c of conns.values()) if (c.snabb) c.snabb.ping();
     if (peer.destroyed && !startar){ startar = true; setTimeout(() => start(code), 1500); }
     else if (peer.disconnected && !peer.destroyed && now % 3000 < 1100){ try { peer.reconnect(); } catch(_){} }
     else if (peer.open){ nere = 0; setConn(true); if (document.hidden && now % 5000 < 1100) try { peer.socket.send({ type: "HEARTBEAT" }); } catch(_){} }
@@ -7013,7 +7058,8 @@ function hostTransport(onCode){
   });
   return {
     code: () => code,
-    emit(topic, d){ broadcast({ t: "e", topic, d }); return Promise.resolve(); },
+    lankar: () => [...conns.entries()].map(([id, c]) => ({ id, conn: c.conn, snabb: c.snabb, namn: (c.presence || {}).name || "" })),
+    emit(topic, d){ if (snabbt(topic, d)){ for (const c of conns.values()) if (!(c.snabb && c.snabb.skicka(topic, d))) send(c, { t: "e", topic, d }); } else broadcast({ t: "e", topic, d }); return Promise.resolve(); },
     on(topic, fn){ (handlers[topic] = handlers[topic] || []).push(fn); return () => {}; },
     presence(){ return Promise.resolve(); },
     onPeers(fn){ peerFns.push(fn); return () => {}; },
@@ -7034,7 +7080,7 @@ function playerTransport(code){
     stang(ny); nyAt = Date.now();
     const c = ny = peer.connect(PREFIX + code, { reliable: true, serialization: "json" });
     if (!c){ ny = null; return; }
-    c.on("open", () => { if (c !== ny){ stang(c); return; } const old = conn; conn = c; ny = null; hord = Date.now(); fraga = 0; if (me) skicka({ t: "p", d: me }); setConn(true); if (old && old !== c) setTimeout(() => stang(old), 500); });
+    c.on("open", () => { if (c !== ny){ stang(c); return; } const old = conn; conn = c; ny = null; hord = Date.now(); c.snabb = snabbspar(c, (topic, d) => { if (c !== conn) return; hord = Date.now(); (handlers[topic] || []).forEach(f => f({ peer: "tv", data: d, isMe: false, sameTab: false, by: null })); }); fraga = 0; if (me) skicka({ t: "p", d: me }); setConn(true); if (old && old !== c) setTimeout(() => stang(old), 500); });
     c.on("data", m => {
       if (!m || typeof m !== "object" || (c !== conn && c !== ny)) return;
       if (c === conn){ hord = Date.now(); fraga = 0; setConn(true); }
@@ -7065,7 +7111,7 @@ function playerTransport(code){
     if (now - hord > (hord ? 14000 : 0)) setConn(false);
   });
   return {
-    emit(topic, d){ skicka({ t: "e", topic, d }); return Promise.resolve(); },
+    emit(topic, d){ if (!snabbt(topic, d) || !(conn && conn.open && conn.snabb && conn.snabb.skicka(topic, d)) || topic === "tap") skicka({ t: "e", topic, d }); return Promise.resolve(); },
     on(topic, fn){ (handlers[topic] = handlers[topic] || []).push(fn); return () => {}; },
     presence(p){ me = { ...(me || {}), ...p }; skicka({ t: "p", d: me }); return Promise.resolve(); },
     onPeers(fn){ peerFns.push(fn); return () => {}; },
@@ -10046,6 +10092,7 @@ function banaLopp(n){
 function banaGo(){ H.ph = "bana"; if (Math.abs(Date.now() - H.deadline) > 250) BANA.start = Date.now(); else BANA.start = H.deadline; H.dur = BN_T * 1000; H.deadline = BANA.start + H.dur; SFX.go(); changed(); sched(banaEnd, BN_T * 1000); }
 function onBana(msg){
   const pid = pidOf(msg.peer), d = msg.data || {}, q = BANA.pl[pid]; if (!pid || d.qid !== H.qid || !q || q.st) return; const v = [d.x, d.y, d.s].map(Number); if (v.some(n => !isFinite(n))) return;
+  if (d.t){ const o = Date.now() - d.t; q.off = q.off == null ? o : Math.min(q.off + .5, o); q.pt = d.t; q.pv = Array.isArray(d.v) && !d.st ? d.v.map(x => Math.max(-14, Math.min(14, Number(x) || 0))) : null; }
   q.tx = Math.max(-30, Math.min(30, v[0])); q.ty = Math.max(-40, Math.min(60, v[1])); q.ts = Math.max(0, Math.min(BANA.B.slut, v[2])); if (H.ph !== "bana") return; if (d.st !== 2) q.max = Math.max(q.max, Math.min(q.ts, BANA.B.L));
   if (d.st === 1 && q.ts >= BANA.B.L - 1){ q.st = 1; q.tid = Math.min(BN_T, Math.max(5, Number(d.tid) || banaT())); q.max = BANA.B.L; SFX.ok(); changed(); banaKlart(); }
   else if (d.st === 2){ q.st = 2; q.utAt = Date.now(); tone(520, .1, "triangle", 0, .1); tone(260, .3, "triangle", .1, .1); changed(); banaKlart(); }
@@ -10059,9 +10106,9 @@ function banaEnd(){
   H.ph = "banar"; SFX.fanfare(); changed(); sched(next, 9000);
 }
 function banaTick(){
-  const n = performance.now(), dt = Math.min(.25, Math.max(0, (n - BANA.last) / 1000)); BANA.last = n; const k = 1 - Math.exp(-dt * 14);
-  for (const p in BANA.pl){ const q = BANA.pl[p]; if (q.st === 2){ q.fall = (q.fall || 8) + 24 * dt; q.ty = Math.max(-60, q.ty - q.fall * dt); } const dx = q.tx - q.x, ds = q.ts - q.s; q.x += dx * k; q.y += (q.ty - q.y) * Math.min(1, k * 1.2); q.s += ds * k; q.v = Math.min(1, Math.hypot(dx, ds) * 3); if (q.v > .15) q.a = Math.atan2(dx, ds); }
-  if (/^bana(ready)?$/.test(H.ph) && Date.now() - (BANA.pubT || 0) > 110 && room){ BANA.pubT = Date.now(); room.emit("bp", { q: H.qid, l: H.ph === "bana", t: banaT(), p: Object.keys(BANA.pl).map(p => { const q = BANA.pl[p]; return [p, Math.round(q.tx * 100), Math.round(q.ty * 100), Math.round(q.ts * 100), q.st]; }) }).catch(() => {}); }
+  const n = performance.now(), dt = Math.min(.25, Math.max(0, (n - BANA.last) / 1000)); BANA.last = n; const k = 1 - Math.exp(-dt * 22);
+  for (const p in BANA.pl){ const q = BANA.pl[p]; if (q.st === 2){ q.fall = (q.fall || 8) + 24 * dt; q.ty = Math.max(-60, q.ty - q.fall * dt); } const u = q.pv && !q.st && H.ph === "bana" ? Math.max(0, Math.min(.2, (Date.now() - q.off - q.pt) / 1000 + .02)) : 0, f = q.pv || [0, 0, 0], dx = q.tx + f[0] * u - q.x, ds = q.ts + f[2] * u - q.s; q.x += dx * k; q.y += (q.ty + (f[1] > 0 ? Math.max(0, f[1] * u - 11 * u * u) : 0) - q.y) * Math.min(1, k * 1.2); q.s += ds * k; q.v = Math.min(1, Math.hypot(dx, ds) * 3); if (q.v > .15) q.a = Math.atan2(dx, ds); }
+  if (/^bana(ready)?$/.test(H.ph) && Date.now() - (BANA.pubT || 0) > 75 && room){ BANA.pubT = Date.now(); room.emit("bp", { q: H.qid, l: H.ph === "bana", t: banaT(), p: Object.keys(BANA.pl).map(p => { const q = BANA.pl[p]; return [p, Math.round(q.tx * 100), Math.round(q.ty * 100), Math.round(q.ts * 100), q.st]; }) }).catch(() => {}); }
   return dt;
 }
 function banaLoop(){ if (!["banaready", "bana", "banar"].includes(H.ph)){ BANA.raf = 0; return; } const dt = banaTick(); banaDraw(dt); BANA.raf = requestAnimationFrame(banaLoop); }
@@ -10128,8 +10175,8 @@ function banaMobSteg(b, dt, t){
   if (P.st === 2 && P.y > -60){ P.vy -= 22 * dt; P.y += P.vy * dt; } if (grind && P.st === 2) b.P = bNy(1);
   const sp = Math.hypot(P.vx, P.vs); P.v = Math.min(1, sp / 5); if (sp > .6 && !P.kn) P.a = Math.atan2(P.vx, P.vs);
   if (P.ev){ const e = P.ev; P.ev = ""; vibrate({ studs: 35, duns: [60, 30, 60], ute: 300, mal: [80, 40, 80, 40, 160] }[e] || 0); if (e === "mal" || e === "ute"){ b.slutAt = Date.now(); b.skick = 0; for (const f of [0, 250, 700]) setTimeout(() => skicka(), f); } }
-  const skicka = () => emitP("bana", { qid: b.qid, x: Math.round(P.x * 100) / 100, y: Math.round(P.y * 100) / 100, s: Math.round(P.s * 100) / 100, st: P.st, tid: Math.round(P.tid * 100) / 100 });
-  if (!P.st && Date.now() - b.skick > 80){ b.skick = Date.now(); skicka(); }
+  const skicka = () => emitP("bana", { qid: b.qid, x: Math.round(P.x * 100) / 100, y: Math.round(P.y * 100) / 100, s: Math.round(P.s * 100) / 100, st: P.st, tid: Math.round(P.tid * 100) / 100, v: [P.vx, P.vy, P.vs].map(q => Math.round((q || 0) * 10) / 10), t: Date.now() });
+  if (!P.st && Date.now() - b.skick > 42){ b.skick = Date.now(); skicka(); }
 }
 function banaBild(b, foj, dt, t){
   const r = b.vy.getBoundingClientRect(), W = Math.max(50, r.width), V = Math.max(50, r.height), jag = PL.me, L = [{ pid: jag.pid, id: jag.emoji, jag: true, ...b.P }]; for (const p in b.andra) if (p !== jag.pid){ const q = b.andra[p], m = nameOfPid(p); L.push({ pid: p, id: m ? m.emoji : "o0c0f0", namn: m ? m.name : "", ...q }); }
@@ -10388,6 +10435,7 @@ function tvBottom(){
     inGame ? h("button", { class: "btn ghost", onclick: skipNow }, "Hoppa vidare") : null,
     inGame ? h("button", { class: "btn ghost", onclick: () => { if (H.restartArm) restartRound(); else { H.restartArm = true; tvRender(); setTimeout(() => { H.restartArm = false; tvRender(); }, 4000); } } }, H.restartArm ? "Tryck igen för att börja om" : "Börja om ronden") : null,
     h("button", { class: "btn ghost", onclick: () => { muted = !muted; audioOn(); musikKoll(); tvRender(); } }, muted ? "Slå på ljud" : "Stäng av ljud"),
+    h("button", { class: "btn ghost", onclick: flytVaxla }, FLYT.el ? "Dölj flyt" : "Visa flyt"),
     ...musikKnappar(),
     inGame ? h("button", { class: "btn ghost", onclick: () => { if (H.endArm) toLobby(); else { H.endArm = true; tvRender(); setTimeout(() => { H.endArm = false; tvRender(); }, 4000); } } }, H.endArm ? "Tryck igen för att avsluta" : "Avsluta spelet") : null,
     !tvConn ? h("span", { class: "warn" }, "Ansluter…") : null
