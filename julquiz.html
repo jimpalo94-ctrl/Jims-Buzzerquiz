@@ -458,6 +458,10 @@ img.av{display:block}
 .pris2 svg{height:7.5vmin}
 .pris2{left:104%}
 .pris span{position:absolute; top:-1.5em; white-space:nowrap; font-size:.8em; background:#D7263D; color:#fff; border-radius:99px; padding:.25em .7em}
+
+.signal.santa.blind img{height:94%; width:auto; position:absolute; left:50%; bottom:0; transform:translateX(-50%); object-fit:contain}
+.full.go.santa{background:#C8323C} .full.go.santa img{height:auto; width:min(86%, 62vh); max-height:88%; object-fit:contain; left:50%; bottom:3%; top:auto; transform:translateX(-50%); position:absolute}
+.gotyou{z-index:5; pointer-events:none}
 </style>
 </head>
 <body>
@@ -3028,8 +3032,7 @@ function avDraw(c, id, x, yBottom, hh){ const cv = avCanvas(id, hh > 150 ? 2 : 1
 function avEl(id, cls){ return h("img", { class: "av " + (cls || ""), src: avURL(id), alt: "", draggable: "false" }); }
 function avName(id){ const a = avParse(id); return AV_FITS[a.o] + ", " + a.F.namn; }
 
-const APP_VERSION = "Julupplagan, version 17";
-const TRICK_IMG = "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 540 540%22%3E%3Crect width=%22540%22 height=%22540%22 fill=%22%23E9C893%22/%3E%3Cpath d=%22M20 0V540%22 stroke=%22%23D9B47A%22 stroke-width=%2214%22/%3E%3Cpath d=%22M60 0V540%22 stroke=%22%23D9B47A%22 stroke-width=%2214%22/%3E%3Cpath d=%22M100 0V540%22 stroke=%22%23D9B47A%22 stroke-width=%2214%22/%3E%3Cpath d=%22M140 0V540%22 stroke=%22%23D9B47A%22 stroke-width=%2214%22/%3E%3Cpath d=%22M180 0V540%22 stroke=%22%23D9B47A%22 stroke-width=%2214%22/%3E%3Cpath d=%22M220 0V540%22 stroke=%22%23D9B47A%22 stroke-width=%2214%22/%3E%3Cpath d=%22M260 0V540%22 stroke=%22%23D9B47A%22 stroke-width=%2214%22/%3E%3Cpath d=%22M300 0V540%22 stroke=%22%23D9B47A%22 stroke-width=%2214%22/%3E%3Cpath d=%22M340 0V540%22 stroke=%22%23D9B47A%22 stroke-width=%2214%22/%3E%3Cpath d=%22M380 0V540%22 stroke=%22%23D9B47A%22 stroke-width=%2214%22/%3E%3Cpath d=%22M420 0V540%22 stroke=%22%23D9B47A%22 stroke-width=%2214%22/%3E%3Cpath d=%22M460 0V540%22 stroke=%22%23D9B47A%22 stroke-width=%2214%22/%3E%3Cpath d=%22M500 0V540%22 stroke=%22%23D9B47A%22 stroke-width=%2214%22/%3E%3Cpath d=%22M20 540C20 420 130 392 270 392C410 392 520 420 520 540Z%22 fill=%22%231F6A52%22/%3E%3Cpath d=%22M130 540C130 452 180 402 270 402C360 402 410 452 410 540Z%22 fill=%22%23F7EEDC%22/%3E%3Cpath d=%22M190 400Q270 452 350 400L342 384H198Z%22 fill=%22%231F6A52%22/%3E%3Cellipse cx=%22116%22 cy=%22272%22 rx=%2230%22 ry=%2242%22 fill=%22%23F2BFA0%22/%3E%3Cellipse cx=%22424%22 cy=%22272%22 rx=%2230%22 ry=%2242%22 fill=%22%23F2BFA0%22/%3E%3Cpath d=%22M270 44C400 44 432 150 426 252C420 352 352 414 270 414C188 414 120 352 114 252C108 150 140 44 270 44Z%22 fill=%22%23F9D3B8%22/%3E%3Cpath d=%22M270 44C400 44 432 150 426 252C420 352 352 414 270 414C360 380 392 300 388 214C384 120 340 60 270 44Z%22 fill=%22%23F0C0A0%22 opacity=%22.6%22/%3E%3Cpath d=%22M250 52Q262 18 292 26Q276 34 282 52M272 48Q292 20 318 36%22 fill=%22none%22 stroke=%22%23C99A62%22 stroke-width=%229%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M170 186Q196 168 222 184M318 184Q344 168 370 186%22 fill=%22none%22 stroke=%22%23D0A374%22 stroke-width=%229%22 stroke-linecap=%22round%22/%3E%3Cellipse cx=%22198%22 cy=%22236%22 rx=%2225%22 ry=%2229%22 fill=%22%232B2326%22/%3E%3Cellipse cx=%22342%22 cy=%22236%22 rx=%2225%22 ry=%2229%22 fill=%22%232B2326%22/%3E%3Ccircle cx=%22207%22 cy=%22225%22 r=%2210%22 fill=%22%23fff%22/%3E%3Ccircle cx=%22351%22 cy=%22225%22 r=%2210%22 fill=%22%23fff%22/%3E%3Ccircle cx=%22191%22 cy=%22248%22 r=%225%22 fill=%22%23fff%22/%3E%3Ccircle cx=%22335%22 cy=%22248%22 r=%225%22 fill=%22%23fff%22/%3E%3Cellipse cx=%22152%22 cy=%22300%22 rx=%2236%22 ry=%2227%22 fill=%22%23F28C86%22 opacity=%22.6%22/%3E%3Cellipse cx=%22388%22 cy=%22300%22 rx=%2236%22 ry=%2227%22 fill=%22%23F28C86%22 opacity=%22.6%22/%3E%3Cellipse cx=%22270%22 cy=%22284%22 rx=%2222%22 ry=%2216%22 fill=%22%23EDA88C%22/%3E%3Cpath d=%22M204 322Q270 344 336 322Q326 388 270 388Q214 388 204 322Z%22 fill=%22%238E2F33%22/%3E%3Cpath d=%22M232 372Q270 350 308 372Q294 388 270 388Q246 388 232 372Z%22 fill=%22%23F07A86%22/%3E%3Crect x=%22250%22 y=%22330%22 width=%2219%22 height=%2219%22 rx=%224%22 fill=%22%23fff%22/%3E%3Crect x=%22272%22 y=%22330%22 width=%2219%22 height=%2219%22 rx=%224%22 fill=%22%23fff%22/%3E%3C/svg%3E";
+const APP_VERSION = "Julupplagan, version 19";
 let SANTA_URL = "";
 const santaURL = () => SANTA_URL || (SANTA_URL = avCanvas("t0", 3).toDataURL());
 const SHAPES = ["▲","●","■","◆"];
@@ -3570,7 +3573,7 @@ function buildSteps(len){
   const rounds = [
     { title: "Julfrågor", desc: "Välj rätt svar på telefonen. Ibland är det flerval, ibland sant eller falskt. Ju snabbare du svarar, desto fler poäng.", items: draw("mc", MCPOOL, L.mc).map(e => e.mk()) },
     { title: "Renracet", desc: "Alla rider på varsin ren mot Nordpolen. Tryck växelvis med två fingrar på telefonen, så snabbt du kan, så springer din ren fortare. Först fram till Nordpolen vinner.", items: [{ t: "race" }] },
-    { title: "Klicka när du ser tomten", desc: "Fyra omgångar. Skärmen är röd. Tryck på telefonen så fort tomten dyker upp! Trycker du innan något syns blir det noll poäng.", items: Array.from({ length: 4 }, (_, i) => ({ t: "react", trick: tricks.has(i) })) },
+    { title: "Klicka när du ser tomten", desc: "Fyra omgångar. Tryck på telefonen så fort du ser tomten! Men se upp: ibland är det snögubben som dyker upp, och då ska du INTE trycka. Då får du 300 minuspoäng. Trycker du innan någon syns blir det noll poäng.", items: Array.from({ length: 4 }, (_, i) => ({ t: "react", trick: tricks.has(i) })) },
     { title: "Närmast vinner", desc: "Skriv in en siffra. Den som kommer närmast rätt svar vinner. Exakt rätt ger 500 poäng extra.", items: draw("es", EST, L.es).map(r => ({ t: "est", q: r[0], a: r[1], u: r[2] })) },
     { title: "Snöbollskriget", desc: "Alla spelar samtidigt på sin egen mobil. Vänd mobilen på sidan. Du har tre snöbollar: Smällsnöbollen, Snöbollen och Jättesnöbollen, och väljer själv ordningen uppe till vänster. Dra bakåt och släpp för att slunga. Smällsnöbollen flyger rakt och smäller när den träffar, eller när du trycker på skärmen. Riv tornet av julklappar och träffa guldklapparna! Efteråt visas vinnarens tre kast i repris på TV:n.", items: [{ t: "sling" }] },
     { title: "Var i Europa?", desc: "Sätt en flagga på kartan där du tror att platsen finns. Zooma med två fingrar. Ingen ser de andras flaggor förrän alla har satt sin. Närmast vinner.", items: draw("geu", GEO_EU, L.ge).map(r => ({ t: "geo", q: r[0], name: r[1], lat: r[2], lon: r[3], m: "eu" })) },
@@ -3695,10 +3698,31 @@ function buzzWrong(pid, c){
   H.deadline = Date.now() + H.savedRem; changed(); sched(revealBuzz, H.savedRem);
 }
 function revealBuzz(){ H.lock = null; H.ph = "reveal"; changed(); sched(next, 6000); }
-function trickArt(cls){
-  if (TRICK_IMG) return h("img", { class: cls, src: TRICK_IMG, alt: "" });
-  return h("div", { class: cls + " trickph" }, "🤡");
+/* figurerna i reaktionsronden: RATT är den man ska trycka på, FEL är bluffen */
+function drawDrake(c){
+  // grön drake, 320 x 400, fötterna vid y = 390
+  const E = (x, y, a, b, f, r = 0) => { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, a, b, r, 0, 7); c.fill(); }, P = (f, ...p) => { c.fillStyle = f; c.beginPath(); p.forEach((q, i) => q.length === 2 ? c[i ? "lineTo" : "moveTo"](...q) : c.quadraticCurveTo(...q)); c.closePath(); c.fill(); };
+  E(160, 390, 108, 12, "rgba(0,0,0,.25)");
+  for (const s of [-1, 1]){ c.save(); c.translate(160, 0); c.scale(s, 1); P("#E2803A", [40, 210], [88, 90, 150, 96], [138, 130, 156, 158], [126, 164, 132, 204], [104, 196, 92, 236]); c.strokeStyle = "#B85C22"; c.lineWidth = 7; c.lineCap = "round"; c.beginPath(); c.moveTo(42, 208); c.quadraticCurveTo(86, 96, 150, 96); c.moveTo(52, 196); c.lineTo(150, 158); c.moveTo(52, 204); c.lineTo(130, 202); c.stroke(); c.restore(); }
+  c.strokeStyle = "#3F9A4F"; c.lineWidth = 34; c.lineCap = "round"; c.beginPath(); c.moveTo(206, 340); c.quadraticCurveTo(290, 372, 286, 304); c.stroke(); P("#E2803A", [286, 262], [312, 308], [262, 310]);
+  E(160, 290, 84, 92, "#4FB360"); E(160, 304, 54, 72, "#F6E3A2"); c.strokeStyle = "#DDBF6C"; c.lineWidth = 6; for (const y of [262, 290, 318, 346]){ const w = 48 * Math.sqrt(1 - ((y - 304) / 74) ** 2); c.beginPath(); c.moveTo(160 - w, y); c.quadraticCurveTo(160, y + 12, 160 + w, y); c.stroke(); }
+  for (const s of [-1, 1]){ E(160 + s * 52, 372, 36, 22, "#3F9A4F"); for (const k of [-20, 0, 20]) E(160 + s * 52 + k, 384, 8, 7, "#FFF6DC"); E(160 + s * 84, 268, 18, 40, "#3F9A4F", s * -.5); }
+  for (const [x, y, k] of [[160, 34, 1.2], [118, 52, .9], [202, 52, .9]]) P("#E2803A", [x - 18 * k, y + 34 * k], [x, y - 14 * k], [x + 18 * k, y + 34 * k]);
+  for (const s of [-1, 1]) P("#FFF0C8", [160 + s * 46, 78], [160 + s * 60, 40, 160 + s * 92, 22], [160 + s * 96, 62, 160 + s * 76, 98]);
+  E(160, 128, 90, 76, "#4FB360"); E(160, 172, 74, 46, "#62C774"); for (const s of [-1, 1]){ E(160 + s * 28, 150, 8, 6, "#2F7A3E"); E(160 + s * 44, 106, 26, 30, "#FFFFFF"); E(160 + s * 40, 110, 12, 19, "#22301F"); E(160 + s * 36, 102, 5, 6, "#FFFFFF"); c.strokeStyle = "#2F7A3E"; c.lineWidth = 9; c.beginPath(); c.moveTo(160 + s * 66, 66); c.lineTo(160 + s * 26, 80); c.stroke(); }
+  c.strokeStyle = "#235C2F"; c.lineWidth = 7; c.beginPath(); c.moveTo(110, 178); c.quadraticCurveTo(160, 214, 210, 178); c.stroke(); for (const s of [-1, 1]) P("#FFFFFF", [160 + s * 36, 190], [160 + s * 30, 212], [160 + s * 22, 196]);
 }
+function drawSnogubbe(c){
+  const E = (x, y, a, b, f, r = 0) => { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, a, b, r, 0, 7); c.fill(); };
+  E(160, 390, 104, 12, "rgba(0,0,0,.25)"); c.strokeStyle = "#6B4526"; c.lineWidth = 10; c.lineCap = "round"; for (const s of [-1, 1]){ c.beginPath(); c.moveTo(160 + s * 62, 216); c.lineTo(160 + s * 134, 160); c.moveTo(160 + s * 112, 177); c.lineTo(160 + s * 116, 142); c.moveTo(160 + s * 112, 177); c.lineTo(160 + s * 146, 184); c.stroke(); }
+  for (const [y, r] of [[318, 82], [214, 64], [116, 56]]){ E(160, y, r, r * .95, "#FFFFFF"); c.save(); c.beginPath(); c.ellipse(160, y, r, r * .95, 0, 0, 7); c.clip(); E(160 + r * .7, y + r * .3, r * .75, r * 1.15, "rgba(120,165,215,.3)"); c.restore(); }
+  for (const y of [198, 230, 286, 320]) E(160, y, 9, 9, "#28303F"); for (const s of [-1, 1]) E(160 + s * 21, 102, 8, 10, "#28303F"); for (let i = -3; i <= 3; i++) E(160 + i * 10, 142 - Math.abs(i) * 3.4 + 3, 4.6, 4.6, "#28303F");
+  c.fillStyle = "#F08A2C"; c.beginPath(); c.moveTo(152, 112); c.lineTo(228, 126); c.lineTo(152, 130); c.closePath(); c.fill(); c.fillStyle = "#3C78C8"; c.beginPath(); c.moveTo(108, 154); c.quadraticCurveTo(160, 182, 212, 154); c.lineTo(214, 176); c.quadraticCurveTo(160, 206, 106, 176); c.closePath(); c.fill(); c.fillRect(186, 172, 28, 76); c.fillStyle = "#FFFFFF"; c.fillRect(186, 222, 28, 9);
+  c.fillStyle = "#28303F"; c.fillRect(118, 6, 84, 62); E(160, 68, 74, 12, "#28303F"); c.fillStyle = "#3C78C8"; c.fillRect(118, 46, 84, 14);
+}
+const FEL_URL = {};
+function felURL(){ if (FEL_URL.u) return FEL_URL.u; const cv = h("canvas", { width: 960, height: 1200 }), c = cv.getContext("2d"); c.scale(3, 3); REAKT.rita(c); return FEL_URL.u = cv.toDataURL("image/png"); }
+const REAKT = { rita: drawSnogubbe };
 function trickReveal(){
   for (const pid in H.answers) if (H.answers[pid].trick){ H.res[pid] = { trick: true, p: -300 }; addScore(pid, -300); }
   H.ph = "rtrickr"; SFX.buzz(); changed(); sched(next, 6000);
@@ -6067,10 +6091,24 @@ function warItemDraw(c, t, now){
   for (const o of t.k === "jatte" ? [0] : [-9, 0, 9]){ c.strokeStyle = "#1E2A40"; c.lineWidth = t.k === "jatte" ? 22 : 9; c.beginPath(); c.moveTo(-13, o); c.lineTo(11, o); c.stroke(); c.strokeStyle = col; c.lineWidth = t.k === "jatte" ? 16 : 6; c.beginPath(); c.moveTo(-13, o); c.lineTo(11, o); c.stroke(); c.fillStyle = "#fff"; c.beginPath(); c.arc(15, o, t.k === "jatte" ? 9 : 4, 0, 7); c.fill(); }
   c.restore();
 }
+// ett skott: rund kula med ljus och skugga på, och en mjuk svans som tonar ut
+function skottRita(c, b, r){ const l = Math.hypot(b.vx, b.vy) || 1, x = b.vx / l, y = b.vy / l, Y = b.y - (b.h || 0), L = r * 7, g = c.createLinearGradient(b.x, Y, b.x - x * L, Y - y * L); g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.beginPath(); c.moveTo(b.x + y * r * .9, Y - x * r * .9); c.lineTo(b.x - x * L + y * r * .3, Y - y * L - x * r * .3); c.lineTo(b.x - x * L - y * r * .3, Y - y * L + x * r * .3); c.lineTo(b.x - y * r * .9, Y + x * r * .9); c.fill();
+  if (false){ const q = c.createRadialGradient(b.x, Y, r * .4, b.x, Y, r * 2.6); q.addColorStop(0, "rgba(255,255,255,.75)"); q.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = q; c.beginPath(); c.arc(b.x, Y, r * 2.6, 0, 7); c.fill(); }
+  const k = c.createRadialGradient(b.x - r * .35, Y - r * .4, r * .1, b.x, Y, r); k.addColorStop(0, "#ffffff"); k.addColorStop(1, "#bcd2ea"); c.fillStyle = k; c.beginPath(); c.arc(b.x, Y, r, 0, 7); c.fill(); }
+// hindren får lite djup: egen färgton, ljus överkant och en mjuk skugga nedåt
+function murRita(c){
+  const fri = (a, b) => WAR_MAP[b] && WAR_MAP[b][a] && WAR_MAP[b][a] !== "#";
+  for (let y = 0; y < WROWS; y++) for (let x = 0; x < WCOLS; x++) if (WAR_MAP[y][x] === "#"){
+    const X = x * WT, Y = y * WT;
+    if (x && y && x < WCOLS - 1 && y < WROWS - 1){ c.fillStyle = "rgba(255,255,255,.45)"; c.fillRect(X, Y, WT, WT); }
+    if (fri(x, y - 1)){ c.fillStyle = "rgba(255,255,255,.4)"; c.fillRect(X, Y, WT, 4); }
+    if (fri(x, y + 1)){ const g = c.createLinearGradient(0, Y + WT, 0, Y + WT + 16); g.addColorStop(0, "rgba(10,50,110,.34)"); g.addColorStop(1, "rgba(10,50,110,0)"); c.fillStyle = g; c.fillRect(X, Y + WT, WT, 16); }
+  }
+}
 function warDraw(dt){
   const c = WAR.ctx; if (!c) return;
   const now = Date.now();
-  c.fillStyle = "#F4F9FC"; c.fillRect(0, 0, WW, WH);
+  c.fillStyle = "#7FA9D0"; c.fillRect(0, 0, WW, WH);
   for (let y = 0; y < WROWS; y++) for (let x = 0; x < WCOLS; x++){
     const X = x * WT, Y = y * WT;
     if (WAR_MAP[y][x] === "#"){
@@ -6078,6 +6116,7 @@ function warDraw(dt){
     } else if ((x * 13 + y * 7) % 11 === 0){ c.fillStyle = "rgba(160,200,225,.25)"; c.beginPath(); c.arc(X + 25, Y + 25, 6, 0, 7); c.fill(); }
   }
   // snöstorm utanför ringen
+  murRita(c);
   const R = H.ph === "war" ? warRing(now) : WAR_R0;
   c.save(); c.beginPath(); c.rect(0, 0, WW, WH); c.arc(WAR_CX, WAR_CY, Math.max(1, R), 0, Math.PI * 2, true);
   c.fillStyle = "rgba(120,170,215,.38)"; c.fill("evenodd"); c.restore();
@@ -6085,8 +6124,7 @@ function warDraw(dt){
   for (const f of WAR.flakes){ f.y += f.v * dt; f.x += Math.sin(now / 900 + f.r * 5) * 12 * dt; if (f.y > WH) { f.y = -5; f.x = Math.random() * WW; } if (Math.hypot(f.x - WAR_CX, f.y - WAR_CY) > R){ c.fillStyle = "rgba(255,255,255,.95)"; c.beginPath(); c.arc(f.x, f.y, f.r * 1.6, 0, 7); c.fill(); } }
   for (const t of WAR.items) if (!t.back) warItemDraw(c, t, now);
   // isskott
-  for (const b of WAR.bullets){ if (b.k){ const r = b.k === "jatte" ? 17 : 12; c.fillStyle = "rgba(0,0,0,.2)"; c.beginPath(); c.ellipse(b.x, b.y + (b.k === "jatte" ? 18 : 6), r, r * .4, 0, 0, 7); c.fill(); c.fillStyle = "#fff"; c.strokeStyle = WAR_GUN[b.k].col; c.lineWidth = 4; c.beginPath(); c.arc(b.x, b.y - (b.h || 0), r, 0, 7); c.fill(); c.stroke(); continue; }
-    c.strokeStyle = "rgba(140,210,255,.6)"; c.lineWidth = 4; c.beginPath(); c.moveTo(b.x - b.vx * .025, b.y - b.vy * .025); c.lineTo(b.x, b.y); c.stroke(); c.fillStyle = "#FFFFFF"; c.strokeStyle = "#5BB8E8"; c.lineWidth = 2; c.beginPath(); c.arc(b.x, b.y, 4.5, 0, 7); c.fill(); c.stroke(); }
+  for (const b of WAR.bullets){ if (b.k){ c.fillStyle = "rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(b.x, b.y + (b.k === "jatte" ? 18 : 6), 16, 6, 0, 0, 7); c.fill(); } skottRita(c, b, b.k === "jatte" ? 16 : b.k ? 11 : 8); }
   // tomtarna, sorterade uppifrån och ner
   const order = Object.keys(WAR.sol).sort((a, b) => WAR.sol[a].y - WAR.sol[b].y);
   for (const pid of order){
@@ -6337,11 +6375,11 @@ function tvMain(){
   }
   if (P === "rtrick" || P === "rtrickr"){
     const fell = Object.keys(H.answers).filter(p => H.answers[p].trick);
-    return [h("div", { class: "trickwrap" }, trickArt("trickimg"), h("div", { class: "gotyou" + (P === "rtrick" ? " late" : "") }, "HAHAH din TOMTE, jag är ju Aston")),
-      h("div", { class: "status big" }, P === "rtrick" ? `${fell.length} av ${onlinePids().length} har tryckt…` : fell.length ? `Gick på det: ${fell.map(p => meta(p).name).join(", ")}. Minus 300 poäng!` : "Ingen gick på det. Starkt!")];
+    return [h("div", { class: "signal go santa blind" }, h("img", { src: felURL(), alt: "" })), h("div", { class: "gotyou" + (P === "rtrick" ? " late" : "") }, "HAHA! Det var ju snögubben!"),
+      h("div", { class: "status big" }, P === "rtrick" ? `${Object.keys(H.answers).length} av ${onlinePids().length} har tryckt` : fell.length ? `Gick på det: ${fell.map(p => meta(p).name).join(", ")}. Minus 300 poäng!` : "Ingen gick på det. Starkt!")];
   }
-  if (P === "rwait") return [h("div", { class: "signal wait" }, h("div", null, h("b", null, "Vänta…"), h("br"), h("span", null, "Tryck när tomten kommer fram")))];
-  if (P === "rgo") return [h("div", { class: "signal go santa" }, h("img", { src: santaURL(), alt: "Tomten" }), h("b", { class: "tag" }, "TRYCK!")), h("div", { class: "status big" }, `${Object.keys(H.answers).length} av ${onlinePids().length} har tryckt`)];
+  if (P === "rwait") return [h("div", { class: "signal wait" }, h("div", null, h("b", null, "Vänta…"), h("br"), h("span", null, "Tryck när du ser tomten, men inte på snögubben!")))];
+  if (P === "rgo") return [h("div", { class: "signal go santa blind" }, h("img", { src: santaURL(), alt: "Tomten" })), h("div", { class: "status big" }, `${Object.keys(H.answers).length} av ${onlinePids().length} har tryckt`)];
   if (P === "rres"){
     const list = Object.entries(H.res).sort((a, b) => (a[1].early ? 1e9 : a[1].ms) - (b[1].early ? 1e9 : b[1].ms));
     return [h("h2", { class: "question" }, "Snabbast reaktion"),
@@ -6691,18 +6729,18 @@ function phMain(){
     }
     case "rtrick": {
       if (PL.early[st.qid]) return resultView("bad", "Tjuvstart!", "Du tryckte för tidigt. Noll poäng den här gången.");
-      if (PL.tricked[st.qid] || (st.ans || []).includes(pid)) return resultView("bad", "HAHAH din TOMTE,", "jag är ju Aston! Minus 300 poäng.");
-      return h("button", { class: "full trickbtn", onpointerdown: e => { e.preventDefault(); PL.tricked[st.qid] = true; vibrate(300); emitP("react", { qid: st.qid, ms: 0 }); phRender(); } }, trickArt("trickimg"));
+      if (PL.tricked[st.qid] || (st.ans || []).includes(pid)) return resultView("bad", "Snögubben lurade dig!", "Du skulle bara trycka på tomten. Minus 300 poäng.");
+      return h("button", { class: "full go santa trickbtn", onpointerdown: e => { e.preventDefault(); PL.tricked[st.qid] = true; vibrate(300); emitP("react", { qid: st.qid, ms: 0 }); phRender(); } }, h("img", { src: felURL(), alt: "" }));
     }
-    case "rtrickr": return r && r.trick ? resultView("bad", "HAHAH din TOMTE,", "jag är ju Aston! Minus 300 poäng.") : resultView("ok", "Snyggt!", "Du lät Aston vara.");
+    case "rtrickr": return r && r.trick ? resultView("bad", "Snögubben lurade dig!", "Du skulle bara trycka på tomten. Minus 300 poäng.") : resultView("ok", "Snyggt!", "Du lät snögubben vara.");
     case "rwait": {
       if (PL.early[st.qid] || (st.ans || []).includes(pid)) return resultView("bad", "Tjuvstart!", "Du tryckte för tidigt. Noll poäng den här gången.");
-      return h("button", { class: "full wait", onpointerdown: e => { e.preventDefault(); PL.early[st.qid] = true; vibrate(200); emitP("react", { qid: st.qid, early: true }); phRender(); } }, h("div", null, "Vänta…", h("small", { class: "redwait" }, "Tryck när tomten kommer fram")));
+      return h("button", { class: "full wait", onpointerdown: e => { e.preventDefault(); PL.early[st.qid] = true; vibrate(200); emitP("react", { qid: st.qid, early: true }); phRender(); } }, h("div", null, "Vänta…", h("small", { class: "redwait" }, "Tryck när du ser tomten, inte på snögubben")));
     }
     case "rgo": {
       if (PL.early[st.qid]) return resultView("bad", "Tjuvstart!", "Du tryckte för tidigt. Noll poäng den här gången.");
       if (PL.rms[st.qid] != null) return resultView("none", `${fmt(PL.rms[st.qid])} ms`, "Snyggt! Titta på TV:n.");
-      return h("button", { class: "full go santa", onpointerdown: e => { e.preventDefault(); if (PL.rms[st.qid] != null) return; const ms = Math.round(performance.now() - (PL.goAt[st.qid] || performance.now())); PL.rms[st.qid] = ms; vibrate(40); emitP("react", { qid: st.qid, ms }); phRender(); } }, h("img", { src: santaURL(), alt: "Tomten" }), h("div", { class: "tag" }, "TRYCK!"));
+      return h("button", { class: "full go santa", onpointerdown: e => { e.preventDefault(); if (PL.rms[st.qid] != null) return; const ms = Math.round(performance.now() - (PL.goAt[st.qid] || performance.now())); PL.rms[st.qid] = ms; vibrate(40); emitP("react", { qid: st.qid, ms }); phRender(); } }, h("img", { src: santaURL(), alt: "" }));
     }
     case "rres": {
       if (!r) return resultView("none", "Ingen tid", "Du hann inte trycka.");
